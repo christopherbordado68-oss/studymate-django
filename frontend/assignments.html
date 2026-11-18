@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Assignments</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+body { background: #fbfbfb; }
+.top-bar { justify-content: center; position: relative; }
+.content { background: #fbfbfb; }
+
+.assignment-card {
+    background: white; border-radius: 14px; padding: 16px; margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--purple-mid);
+    display: flex; justify-content: space-between; gap: 10px;
+}
+.assignment-card .title { font-weight: 800; font-size: 14px; color: #111; margin-bottom: 4px; }
+.assignment-card .snippet { font-size: 12px; color: #999; margin-bottom: 8px; }
+.assignment-card .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+.tag-course { background: #f1e8fa; color: var(--purple-mid); }
+.tag-due { background: #fff3cd; color: #92720c; }
+.tag-overdue { background: #fde8e8; color: #dc2626; }
+.assignment-card .delete-btn { background: none; border: none; color: #dc2626; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; height: fit-content; }
+.submission-form { margin:18px 0 0!important; padding:16px; background:#fbf9fd; border:1px solid #eee8f3; border-radius:14px; }
+.submission-label { display:block; margin-bottom:8px; color:#3d3349; font-size:12px; font-weight:750; }
+.submission-label span { color:#837b8e; font-size:11px; font-weight:500; }
+.submission-form textarea { width:100%; min-height:92px; padding:12px 13px; color:#282333; background:#fff; border:1px solid #e1dce7; border-radius:10px; resize:vertical; font:inherit; font-size:13px; line-height:1.5; }
+.submission-form textarea:focus { outline:none; border-color:#9873c6; box-shadow:0 0 0 3px rgba(112,70,165,.12); }
+.submission-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+.file-picker { display:inline-flex; align-items:center; min-height:42px; padding:0 12px; color:#5c3288; background:#fff; border:1px solid #ded4e9; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
+.file-picker input { width:min(180px, 48vw); margin-left:8px; color:#777180; font-size:11px; }
+.submission-form .btn { min-height:42px; height:42px; padding:0 15px; font-size:12px; }
+.submission-form .btn:disabled { opacity:.65; }
+.submission-feedback { display:none; margin:10px 0 0; color:#247449; font-size:12px; font-weight:700; }
+.submission-feedback.is-error { color:#b83c42; }
+.submitted-file { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; padding:10px 12px; color:#51465e; background:#f2edf8; border-radius:10px; font-size:12px; }
+.submitted-file button { padding:0; color:#5c3288; background:none; border:0; font-size:12px; font-weight:750; cursor:pointer; }
+
+.fab {
+    position: fixed; bottom: 30px; right: calc(50% - 190px);
+    width: 56px; height: 56px; border-radius: 50%; background: var(--purple-mid);
+    color: white; border: none; font-size: 28px; box-shadow: 0 6px 16px rgba(119,61,190,0.4);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none;
+}
+@media (max-width: 420px) { .fab { right: 24px; } }
+
+#emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
+#errorState { color: #dc2626; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body class="assignment-page">
+<div class="phone-frame">
+    <div class="top-bar">
+        <a href="student-dashboard.html" class="back-link" style="position:absolute; left:20px;">&larr;</a>
+        <h1>Assignments</h1>
+    </div>
+    <div class="content">
+        <div class="assignment-list-intro">
+            <span class="assignment-intro-icon" aria-hidden="true">✓</span>
+            <div><strong>Official classwork</strong><small>Assignments posted by your school appear here.</small></div>
+        </div>
+        <div id="list"></div>
+        <div id="loadingState">Loading assignments...</div>
+        <div id="emptyState">No assignments have been posted yet.</div>
+        <div id="errorState">Could not load assignments.</div>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+}
+
+function dueTag(dueDate) {
+    if (!dueDate) return '';
+    const hasTime = String(dueDate).length > 10;
+    // Parse legacy date-only values as local dates to avoid timezone shifts.
+    const due = hasTime ? new Date(dueDate) : new Date(`${dueDate}T00:00:00`);
+    const label = due.toLocaleString(undefined, hasTime
+        ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+        : { month: 'short', day: 'numeric' });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const overdue = due < (hasTime ? new Date() : today);
+    return `<span class="tag ${overdue ? 'tag-overdue' : 'tag-due'}">Due ${escapeHtml(label)}</span>`;
+}
+
+function submissionForm(assignment) {
+    const submission = assignment.submission;
+    const hasGrade = submission && submission.grade !== null && submission.grade !== undefined;
+    const gradeLabel = hasGrade
+        ? Number(submission.grade).toLocaleString(undefined, { maximumFractionDigits: 2 })
+        : '';
+    const reviewStatus = !submission
+        ? ''
+        : hasGrade
+            ? `<section class="grade-result"><div class="grade-result-heading"><span>Instructor feedback</span><strong>${escapeHtml(gradeLabel)} <small>/ 100</small></strong></div><p>${submission.feedback ? escapeHtml(submission.feedback) : 'No written feedback was added.'}</p></section>`
+            : '<div class="grade-pending"><span class="grade-pending-dot"></span>Submitted · awaiting grade</div>';
+    const submittedLabel = submission
+        ? `Submitted ${escapeHtml(new Date(submission.submitted_at).toLocaleString())}`
+        : '';
+    const existingFile = submission?.has_file
+        ? `<div class="submitted-file"><span>Attached: <strong>${escapeHtml(submission.file_name)}</strong></span><button type="button" data-download-id="${submission.id}" data-file-name="${escapeHtml(submission.file_name)}">Download current file</button></div>`
+        : '';
+    return `
+        <form class="submission-form" data-assignment-id="${assignment.id}">
+            ${reviewStatus}
+            <label class="submission-label" for="response-${assignment.id}">Your response <span>(optional when you attach a file)</span></label>
+            <textarea id="response-${assignment.id}" name="response" rows="4" placeholder="Write your answer or submission notes...">${escapeHtml(submission?.response || '')}</textarea>
+            ${existingFile}
+            <div class="submission-controls">
+                <label class="file-picker">Attach work <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"></label>
+                <button type="submit" class="btn btn-primary">${submission ? 'Update submission' : 'Submit assignment'}</button>
+            </div>
+            <p class="submission-feedback" aria-live="polite" style="${submission ? 'display:block' : ''}">${submittedLabel}</p>
+            <small style="display:block;margin-top:8px;color:#837b8e;font-size:11px">PDF, Word, text, or image · up to 10 MB</small>
+        </form>`;
+}
+
+async function downloadSubmissionFile(submissionId, fileName) {
+    try {
+        const res = await fetch(`/api/submissions/${submissionId}/file`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error();
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName || 'assignment-submission';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        window.alert('Could not download the submitted file.');
+    }
+}
+
+function connectSubmissionForms() {
+    document.querySelectorAll('.submission-form').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            const feedback = form.querySelector('.submission-feedback');
+            button.disabled = true;
+            button.textContent = 'Submitting...';
+            feedback.classList.remove('is-error');
+            feedback.style.display = 'none';
+            try {
+                const res = await fetch(`/api/assignments/${form.dataset.assignmentId}/submission`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: new FormData(form)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Could not submit this assignment.');
+                await loadAssignments();
+            } catch (error) {
+                feedback.textContent = error.message || 'Could not reach the server.';
+                feedback.classList.add('is-error');
+                feedback.style.display = 'block';
+                button.disabled = false;
+                button.textContent = 'Try again';
+            }
+        });
+    });
+    document.querySelectorAll('[data-download-id]').forEach((button) => {
+        button.addEventListener('click', () => downloadSubmissionFile(button.dataset.downloadId, button.dataset.fileName));
+    });
+}
+
+async function loadAssignments() {
+    const listEl = document.getElementById('list');
+    const loadingEl = document.getElementById('loadingState');
+    const emptyEl = document.getElementById('emptyState');
+    const errorEl = document.getElementById('errorState');
+    loadingEl.style.display = 'block';
+
+    try {
+        const res = await fetch('/api/assignments', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) { window.location.href = 'login.html'; return; }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        emptyEl.style.display = data.assignments.length === 0 ? 'block' : 'none';
+        listEl.innerHTML = data.assignments.map((a) => `
+            <article class="assignment-card" data-id="${a.id}">
+                <div>
+                    <div class="title">${escapeHtml(a.title)}</div>
+                    <div class="snippet">${escapeHtml(a.content)}</div>
+                    <div class="meta">
+                        ${a.course_tag ? `<span class="tag tag-course">${escapeHtml(a.course_tag)}</span>` : ''}
+                        ${dueTag(a.due_date)}
+                    </div>
+                    ${submissionForm(a)}
+                </div>
+            </article>
+        `).join('');
+        connectSubmissionForms();
+    } catch (err) {
+        errorEl.style.display = 'block';
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+
+fetch('/api/notifications', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'assignment' })
+}).catch(() => {});
+loadAssignments();
+</script>
+</body>
+</html>

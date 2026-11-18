@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Add Student</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+.phone-frame { min-height: 800px; }
+.top-bar {
+    background: var(--purple-mid);
+    border-radius: 0 0 40px 40px;
+    padding: 28px 24px 24px;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+.top-bar .back-link { position: absolute; left: 20px; top: 24px; }
+.top-bar h1 { margin-top: 4px; }
+.top-bar p { max-width: 480px; color: #eee7f6; font-size: 13px; font-weight: 600; line-height: 1.45; margin-top: 6px; }
+.logo-wrap { display: flex; justify-content: center; margin-top: 12px; margin-bottom: 4px; position: relative; z-index: 2; }
+.logo-wrap img {
+    width: 72px; height: 72px; border-radius: 50%; object-fit: contain;
+    background: white; box-shadow: 0 5px 14px rgba(69,33,111,0.2); border: 3px solid white;
+}
+.gen-btn {
+    background: none; border: none; color: var(--purple-mid); font-size: 11px;
+    font-weight: 700; cursor: pointer; margin-top: 6px; padding: 0;
+}
+.gen-btn:hover { text-decoration: underline; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <div class="top-bar">
+        <a href="admin-dashboard.html" class="back-link">&larr;</a>
+        <h1>Add Student</h1>
+        <p>Fill in the details to create a new Student Account.</p>
+    </div>
+
+    <div class="logo-wrap">
+        <img src="logo.jpg" alt="Colegio de Kidapawan logo">
+    </div>
+
+    <div class="content">
+        <form id="addStudentForm">
+            <div class="input-group">
+                <label for="fullName">Full name</label>
+                <input type="text" id="fullName" name="fullName" placeholder="Enter full name" required>
+            </div>
+            <div class="input-group">
+                <label for="studentId">Student ID</label>
+                <input type="text" id="studentId" name="studentId" placeholder="Enter student ID">
+            </div>
+            <div class="input-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" placeholder="Enter email address" required>
+            </div>
+            <div class="input-group">
+                <label for="course">Course/Year (optional)</label>
+                <input type="text" id="course" name="course" placeholder="e.g. BSIT-3">
+            </div>
+            <div class="input-group">
+                <label for="department">Department (optional)</label>
+                <input type="text" id="department" name="department" placeholder="e.g. Information and Technology">
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Enter password" required minlength="8" autocomplete="new-password">
+                <button type="button" class="gen-btn" id="genPasswordBtn">Generate one for me</button>
+            </div>
+            <div class="input-group">
+                <label for="confirmPassword">Confirm password</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm password" required minlength="8" autocomplete="new-password">
+            </div>
+
+            <p id="formMessage"></p>
+
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add Student Account</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'admin') window.location.href = 'student-dashboard.html';
+        })
+        .catch(() => window.location.href = 'admin-login.html');
+}
+
+const form = document.getElementById('addStudentForm');
+const messageEl = document.getElementById('formMessage');
+const submitBtn = document.getElementById('submitBtn');
+
+function showMessage(msg, isError) {
+    messageEl.textContent = msg;
+    messageEl.style.color = isError ? '#dc2626' : '#16a34a';
+    messageEl.style.display = 'block';
+}
+
+document.getElementById('genPasswordBtn').addEventListener('click', () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let pw = '';
+    for (let i = 0; i < 10; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('password').value = pw;
+    document.getElementById('confirmPassword').value = pw;
+});
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    messageEl.style.display = 'none';
+
+    const fullName = document.getElementById('fullName').value.trim();
+    const studentId = document.getElementById('studentId').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const course = document.getElementById('course').value.trim();
+    const department = document.getElementById('department').value.trim();
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+
+    if (password !== confirmPassword) {
+        showMessage('Passwords do not match', true);
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating...';
+
+    try {
+        const res = await fetch('/api/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+                fullName, studentId: studentId || null, email,
+                course: course || null, department: department || null, password
+            })
+        });
+        const data = await res.json();
+
+        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!res.ok) { showMessage(data.error || 'Something went wrong. Try again.', true); return; }
+
+        sessionStorage.setItem('lastAddedStudent', JSON.stringify(data.student));
+        window.location.href = 'add-student-success.html';
+    } catch (err) {
+        showMessage('Could not reach the server. Is it running?', true);
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Add Student Account';
+    }
+});
+</script>
+<script src="js/password-toggle.js"></script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account</title>
+<style>
+:root {
+    --ink: #0f1029;
+    --violet: #6d5bff;
+    --violet-2: #9b7bff;
+    --cyan: #4fd1e3;
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --muted: #6b6f8a;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+html, body {
+    height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at top, #1c1148 0%, #0f1029 55%, #090816 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    filter: blur(70px);
+    opacity: 0.55;
+}
+.aurora span {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+}
+.aurora span:nth-child(1) {
+    width: 420px;
+    height: 420px;
+    left: -100px;
+    top: -80px;
+    background: var(--violet);
+    animation: drift1 16s ease-in-out infinite;
+}
+.aurora span:nth-child(2) {
+    width: 380px;
+    height: 380px;
+    right: -120px;
+    top: 20%;
+    background: var(--cyan);
+    animation: drift2 20s ease-in-out infinite;
+}
+.aurora span:nth-child(3) {
+    width: 340px;
+    height: 340px;
+    left: 20%;
+    bottom: -160px;
+    background: var(--violet-2);
+    animation: drift3 18s ease-in-out infinite;
+}
+
+@keyframes drift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(60px, 40px) scale(1.15); }
+}
+@keyframes drift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-50px, 60px) scale(1.1); }
+}
+@keyframes drift3 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, -50px) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aurora span, .login-box, .login-box > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+.login-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    padding: 44px 40px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 25px 60px rgba(9, 8, 22, 0.55), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    opacity: 0;
+    transform: translateY(24px);
+    animation: riseIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes riseIn {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.login-box > * {
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+}
+.login-box h1 { animation-delay: 0.15s; }
+.login-box .subtitle { animation-delay: 0.22s; }
+.login-box form { animation-delay: 0.3s; }
+.login-box .register { animation-delay: 0.45s; }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+h1 {
+    text-align: center;
+    color: var(--ink);
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--ink), var(--violet));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 30px;
+}
+
+.input-group {
+    position: relative;
+    margin-bottom: 22px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+}
+
+.input-group input {
+    width: 100%;
+    height: 50px;
+    padding: 0 15px;
+    border: 1.5px solid #e1e3f0;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+    background: #fbfbff;
+    color: var(--ink);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.input-group input:hover {
+    border-color: #c9cbf0;
+}
+
+.input-group input:focus {
+    border-color: var(--violet);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(109, 91, 255, 0.14);
+}
+
+.options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 26px;
+    font-size: 13.5px;
+}
+
+.options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.options input[type="checkbox"] {
+    accent-color: var(--violet);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+.options a,
+.register a {
+    color: var(--violet);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.options a:hover,
+.register a:hover {
+    color: var(--violet-2);
+    text-decoration: underline;
+}
+
+button {
+    width: 100%;
+    height: 50px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    color: white;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    background-size: 200% 200%;
+    background-position: 0% 50%;
+    box-shadow: 0 10px 25px rgba(109, 91, 255, 0.35);
+    transition: background-position 0.5s ease, transform 0.15s ease, box-shadow 0.25s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+button:hover {
+    background-position: 100% 50%;
+    box-shadow: 0 14px 32px rgba(109, 91, 255, 0.45);
+    transform: translateY(-1px);
+}
+
+button:active {
+    transform: translateY(0px) scale(0.99);
+}
+
+button::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 40%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.35), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s ease;
+}
+button:hover::after {
+    left: 130%;
+}
+
+.register {
+    text-align: center;
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* =========================
+   TABLET
+========================= */
+@media (max-width: 768px) {
+    .login-box {
+        max-width: 400px;
+        padding: 38px;
+    }
+    h1 {
+        font-size: 27px;
+    }
+}
+
+/* =========================
+   MOBILE
+========================= */
+@media (max-width: 480px) {
+    body {
+        padding: 15px;
+    }
+    .login-box {
+        padding: 30px 24px;
+        border-radius: 16px;
+    }
+    h1 {
+        font-size: 25px;
+    }
+    .subtitle {
+        font-size: 14px;
+        margin-bottom: 25px;
+    }
+    .input-group {
+        margin-bottom: 18px;
+    }
+    .input-group input {
+        height: 47px;
+        font-size: 14px;
+    }
+    .options {
+        font-size: 12.5px;
+        flex-wrap: wrap;
+    }
+    button {
+        height: 47px;
+        font-size: 15px;
+    }
+    .register {
+        font-size: 13px;
+    }
+}
+
+/* =========================
+   VERY SMALL PHONES
+========================= */
+@media (max-width: 320px) {
+    body {
+        padding: 10px;
+    }
+    .login-box {
+        padding: 26px 18px;
+    }
+    h1 {
+        font-size: 22px;
+    }
+    .options {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+</style>
+
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="aurora">
+    <span></span>
+    <span></span>
+    <span></span>
+</div>
+
+<div class="login-container">
+    <div class="login-box">
+        <h1>Create Account</h1>
+        <p class="subtitle">Sign up to get started</p>
+        <form id="registerForm">
+            <div class="input-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="you@example.com" required>
+            </div>
+            <div class="input-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="At least 8 characters" required minlength="8">
+            </div>
+            <div class="input-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" required minlength="8">
+            </div>
+            <p id="formError" style="color:#dc2626; font-size:13px; margin-bottom:14px; display:none;"></p>
+            <button type="submit" id="submitBtn">Sign Up</button>
+        </form>
+        <p class="register">Already have an account? <a href="login.html">Log in</a></p>
+    </div>
+</div>
+
+<script>
+const API_BASE = '';
+
+const form = document.getElementById('registerForm');
+const errorEl = document.getElementById('formError');
+const submitBtn = document.getElementById('submitBtn');
+
+function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.style.display = 'block';
+}
+function clearError() {
+    errorEl.style.display = 'none';
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+
+    if (password !== confirmPassword) {
+        showError('Passwords do not match');
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating account...';
+
+    try {
+        const res = await fetch(`${API_BASE}/api/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            showError(data.error || 'Something went wrong. Try again.');
+            return;
+        }
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.location.href = 'student-dashboard.html';
+    } catch (err) {
+        showError('Could not reach the server. Is it running?');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign Up';
+    }
+});
+</script>
+<script src="js/password-toggle.js"></script>
+</body>
+</html>

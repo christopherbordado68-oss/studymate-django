@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Note Saved</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+.content { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.check-circle {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: #d1fae5; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+}
+.check-circle svg { width: 52px; height: 52px; }
+h2 { color: var(--purple-light); font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+p { color: #9f8787; font-size: 13px; font-weight: 600; margin-bottom: 30px; }
+.actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 240px; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame" style="align-items:center; justify-content:center;">
+    <div class="content">
+        <div class="check-circle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </div>
+        <h2>Note saved!</h2>
+        <p>Your note has been added to your notebook.</p>
+        <div class="actions">
+            <a href="notes.html" class="btn btn-primary btn-block">View My Notes</a>
+            <a href="add-note.html" class="btn btn-outline btn-block">Add Another Note</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

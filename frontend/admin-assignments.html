@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Manage Assignments</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+.assignment-admin-intro { display:flex; align-items:center; gap:14px; margin-bottom:22px; padding:18px; background:#f8f5fb; border:1px solid #eee8f4; border-radius:16px; }
+.assignment-admin-intro .assignment-intro-icon { display:grid; width:44px; height:44px; flex:0 0 44px; place-items:center; color:#5c3288; background:#eee7f6; border-radius:13px; font-size:20px; font-weight:800; }
+.assignment-admin-intro strong,.assignment-admin-intro small { display:block; }
+.assignment-admin-intro strong { color:#282333; font-size:14px; }
+.assignment-admin-intro small { margin-top:4px; color:#777180; font-size:12px; }
+.assignment-admin-intro .btn { margin-left:auto; flex:0 0 auto; }
+.phone-frame .assignment-card { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:20px; background:#fff; border:1px solid #eee8f3; border-left:4px solid #8057b1; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); }
+.phone-frame .assignment-card > div { flex:1; min-width:0; }
+.phone-frame .assignment-card .title { margin:0 0 7px; color:#282333; font-size:16px; font-weight:750; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.phone-frame .assignment-card .snippet { margin:0 0 14px; color:#777180; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.phone-frame .assignment-card .meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.phone-frame .assignment-card .tag { display:inline-flex; align-items:center; min-height:27px; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+.phone-frame .assignment-card .tag-course { color:#5c3288; background:#f1eafa; }
+.phone-frame .assignment-card .tag-due { color:#805d16; background:#fff5db; }
+.phone-frame .assignment-card .tag-overdue { color:#a7373d; background:#fff0f0; }
+.assignment-actions { display:flex; align-items:flex-end; flex-direction:column; gap:8px; flex:0 0 auto; }
+.phone-frame .assignment-card .assignment-actions { flex:0 0 auto; }
+.phone-frame .assignment-card .action-btn { padding:8px 12px; border-radius:10px; font-size:12px; font-weight:700; text-decoration:none; cursor:pointer; }
+.phone-frame .assignment-card .review-btn { color:#5c3288; background:#f3eef8; border:1px solid #e6dced; }
+.phone-frame .assignment-card .review-btn:hover { background:#ece3f5; }
+.phone-frame .assignment-card .delete-btn { flex:0 0 auto; align-self:flex-start; padding:8px 12px; color:#a7373d; background:#fff5f5; border:1px solid #f3dddd; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; transition:background .18s ease,border-color .18s ease; }
+.phone-frame .assignment-card .delete-btn:hover { background:#ffe8e8; border-color:#edcaca; }
+@media (max-width:620px) {
+    .assignment-admin-intro { align-items:flex-start; flex-wrap:wrap; padding:15px; }
+    .assignment-admin-intro .btn { width:100%; margin:0; }
+    .phone-frame .assignment-card { gap:12px; padding:16px; }
+    .phone-frame .assignment-card .title { font-size:15px; }
+    .phone-frame .assignment-card .snippet { font-size:12px; }
+}
+</style>
+<link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <header class="top-bar">
+        <a href="instructor-dashboard.html" class="back-link" aria-label="Back to instructor dashboard">&larr;</a>
+        <h1>Manage Assignments</h1>
+    </header>
+    <main class="content">
+        <div class="assignment-admin-intro">
+            <span class="assignment-intro-icon" aria-hidden="true">✓</span>
+            <div><strong>Official classwork</strong><small>Post assignments for students to view in their portal.</small></div>
+            <a href="add-assignment.html" class="btn btn-primary">+ New assignment</a>
+        </div>
+        <div id="list"></div>
+        <div id="loadingState" style="display:none; text-align:center; padding:28px;">Loading assignments...</div>
+        <div id="emptyState" style="display:none; text-align:center; padding:28px;">No assignments posted yet. Add the first one above.</div>
+        <div id="errorState" style="display:none; text-align:center; padding:28px; color:#b83c42;">Could not load assignments.</div>
+    </main>
+</div>
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'instructor') { window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html'; return; }
+        })
+        .catch(() => window.location.href = 'admin-login.html');
+}
+
+function escapeHtml(value) {
+    const el = document.createElement('div');
+    el.textContent = value ?? '';
+    return el.innerHTML;
+}
+
+function dueTag(value) {
+    if (!value) return '';
+    const hasTime = String(value).length > 10;
+    // Parse legacy date-only values as local dates to avoid timezone shifts.
+    const due = hasTime ? new Date(value) : new Date(`${value}T00:00:00`);
+    const label = due.toLocaleString(undefined, hasTime
+        ? { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }
+        : { month: 'short', day: 'numeric', year: 'numeric' });
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const overdue = due < (hasTime ? new Date() : today);
+    return `<span class="tag ${overdue ? 'tag-overdue' : 'tag-due'}">Due ${escapeHtml(label)}</span>`;
+}
+
+async function loadAssignments() {
+    const listEl = document.getElementById('list');
+    const loadingEl = document.getElementById('loadingState');
+    const emptyEl = document.getElementById('emptyState');
+    const errorEl = document.getElementById('errorState');
+    loadingEl.style.display = 'block';
+    errorEl.style.display = 'none';
+    try {
+        const res = await fetch('/api/assignments', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        emptyEl.style.display = data.assignments.length ? 'none' : 'block';
+        listEl.innerHTML = data.assignments.map((item) => `
+            <article class="assignment-card" data-id="${item.id}">
+                <div>
+                    <div class="title">${escapeHtml(item.title)}</div>
+                    <div class="snippet">${escapeHtml(item.content)}</div>
+                    <div class="meta">
+                        ${item.course_tag ? `<span class="tag tag-course">${escapeHtml(item.course_tag)}</span>` : ''}
+                        ${dueTag(item.due_date)}
+                    </div>
+                </div>
+                <div class="assignment-actions">
+                    <a class="action-btn review-btn" href="admin-submissions.html?assignmentId=${item.id}&preview=inline-1">View submissions</a>
+                    <button type="button" class="delete-btn">Delete</button>
+                </div>
+            </article>
+        `).join('');
+        listEl.querySelectorAll('.delete-btn').forEach((button) => {
+            button.addEventListener('click', () => deleteAssignment(button.closest('.assignment-card').dataset.id));
+        });
+    } catch (error) {
+        errorEl.style.display = 'block';
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+
+async function deleteAssignment(id) {
+    const res = await fetch(`/api/assignments/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) { window.alert('Could not delete this assignment.'); return; }
+    loadAssignments();
+}
+
+loadAssignments();
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Admin</title>
+<style>
+:root {
+    --purple-dark: #7c08b2;
+    --purple: #7b0f8c;
+    --purple-mid: #773dbe;
+    --purple-light: #a041d7;
+    --gray-text: #aeabab;
+}
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', Arial, sans-serif; }
+html, body { height:100%; }
+body {
+    min-height: 100vh;
+    background: #f3f0f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+.phone-frame {
+    width: 100%;
+    max-width: 402px;
+    min-height: 874px;
+    background: #e5e0e8;
+    border-radius: 24px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 50px rgba(124, 8, 178, 0.2);
+}
+.header-image {
+    width: 100%;
+    height: 175px;
+    object-fit: cover;
+    display: block;
+    position: relative;
+}
+.admin-badge {
+    position: absolute;
+    top: 16px;
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.admin-badge img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid white;
+    object-fit: cover;
+}
+.admin-badge span {
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+.logo-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: -100px;
+    position: relative;
+    z-index: 2;
+}
+.logo-wrap img {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid white;
+    box-shadow: 0 4px 12px rgba(135, 17, 213, 0.5);
+}
+.welcome-block {
+    text-align: center;
+    margin-top: 18px;
+}
+.welcome-icon {
+    width: 41px;
+    height: 41px;
+    margin: 0 auto 8px;
+    display: block;
+}
+h1.welcome {
+    color: var(--purple-light);
+    font-size: 15px;
+    font-weight: 700;
+}
+p.welcome-sub {
+    color: var(--gray-text);
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+.card {
+    background: white;
+    border-radius: 10px;
+    margin: 24px 32px 0;
+    padding: 24px 20px 20px;
+    text-align: center;
+}
+.card-icon {
+    width: 68px;
+    height: 62px;
+    margin: 0 auto 10px;
+    display: block;
+}
+h2.card-title {
+    color: var(--purple-light);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+p.card-sub {
+    color: #ccc3c3;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 20px;
+}
+.action-btn {
+    width: 100%;
+    max-width: 207px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 auto 12px;
+    height: 52px;
+    background: var(--purple-mid);
+    color: white;
+    border: none;
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 4px rgba(0,0,0,0.3);
+    text-decoration: none;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+.action-btn:hover {
+    background: var(--purple-dark);
+    transform: translateY(-1px);
+}
+.action-btn img { width: 22px; height: 22px; object-fit: contain; }
+.logout-row {
+    text-align: center;
+    margin-top: 8px;
+    padding-bottom: 8px;
+}
+.logout-row a {
+    color: #adacac;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.logout-row a:hover { text-decoration: underline; }
+
+#loadingState, #errorState {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--purple);
+    font-weight: 700;
+}
+#errorState { display: none; color: #dc2626; }
+
+@media (max-width: 420px) {
+    body { padding: 0; }
+    .phone-frame { border-radius: 0; min-height: 100vh; }
+}
+</style>
+  <link rel="stylesheet" href="css/polish.css?v=theme-background-6">
+</head>
+<body class="admin-dashboard-page">
+<div class="admin-dashboard" id="dashboardRoot" style="display:none;">
+    <header class="admin-topbar">
+        <a class="dashboard-brand" href="admin-dashboard.html" aria-label="Study Mate admin home">
+            <img src="logo.jpg" alt="">
+            <span>Study Mate</span>
+        </a>
+        <div class="admin-account">
+            <a class="admin-account-profile" href="profile.html" aria-label="Open administrator profile">
+                <span class="admin-avatar"><img src="adminprofile.jpg" alt=""></span>
+                <span class="admin-account-copy"><strong id="adminName">Admin</strong></span>
+            </a>
+            <button class="account-logout" id="logoutLink" type="button" aria-label="Log out" title="Log out">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="admin-content">
+        <section class="admin-welcome">
+            <div>
+                <span class="eyebrow">SCHOOL PORTAL</span>
+                <h1>Welcome to your dashboard</h1>
+                <p>Manage student and instructor accounts and control portal access.</p>
+            </div>
+            <div class="admin-welcome-seal"><img src="logo.jpg" alt="Colegio de Kidapawan"></div>
+        </section>
+
+        <section class="admin-tools" aria-labelledby="adminToolsTitle">
+            <div class="section-heading"><div><h2 id="adminToolsTitle">Administration tools</h2><p>Choose an area to manage.</p></div></div>
+            <div class="admin-tool-grid">
+                <a class="admin-tool" href="add-student.html"><span class="admin-tool-icon"><img src="addstudent.png" alt=""></span><span><strong>Add student account</strong><small>Create a new student login</small></span><b aria-hidden="true">→</b></a>
+                <a class="admin-tool" href="add-instructor.html"><span class="admin-tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v6M22 11h-6"></path></svg></span><span><strong>Add instructor account</strong><small>Create a teaching staff login</small></span><b aria-hidden="true">→</b></a>
+                <a class="admin-tool" href="manage-accounts.html"><span class="admin-tool-icon"><img src="manageaccount.png" alt=""></span><span><strong>Manage student accounts</strong><small>Review student account status</small></span><b aria-hidden="true">→</b></a>
+                <a class="admin-tool" href="manage-instructors.html?v=card-layout-3"><span class="admin-tool-icon"><img src="manageaccount.png" alt=""></span><span><strong>Manage instructors</strong><small>Update access or remove instructor accounts</small></span><b aria-hidden="true">→</b></a>
+            </div>
+        </section>
+        <footer class="dashboard-footer"><span>Study Mate · Colegio de Kidapawan</span><span>Administration</span></footer>
+    </main>
+</div>
+
+<div id="loadingState">Checking session...</div>
+<div id="errorState">Could not verify your session. Redirecting to login...</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+const loadingEl = document.getElementById('loadingState');
+const errorEl = document.getElementById('errorState');
+const rootEl = document.getElementById('dashboardRoot');
+
+// The server enforces the real admin check on every /api/students,
+// /api/announcements, /api/schedule write — this is just to bounce non-admins
+// away from the page itself instead of showing a broken dashboard.
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'admin') {
+                window.location.href = data.user.role === 'instructor' ? 'instructor-dashboard.html' : 'student-dashboard.html';
+                return;
+            }
+            document.getElementById('adminName').textContent = data.user.full_name || (data.user.email || '').split('@')[0] || 'Admin';
+            loadingEl.style.display = 'none';
+            rootEl.style.display = 'block';
+        })
+        .catch(() => {
+            loadingEl.style.display = 'none';
+            errorEl.style.display = 'block';
+            setTimeout(() => window.location.href = 'admin-login.html', 1500);
+        });
+}
+
+document.getElementById('logoutLink').addEventListener('click', () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
+    window.location.href = 'admin-login.html';
+});
+
+document.querySelector('.admin-account-profile').addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const destination = event.currentTarget.href;
+    document.body.classList.add('profile-navigation-leave');
+    setTimeout(() => { window.location.href = destination; }, 140);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Manage Schedule</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+form { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <div class="top-bar">
+        <a href="instructor-dashboard.html" class="back-link">&larr;</a>
+        <h1>Manage Schedule</h1>
+    </div>
+    <div class="content">
+        <form id="createForm">
+            <div class="input-group">
+                <label for="day">Day</label>
+                <select id="day" required>
+                    <option value="">Select a day</option>
+                    <option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option>
+                    <option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="subject">Subject</label>
+                <input type="text" id="subject" required placeholder="e.g. HCI 2">
+            </div>
+            <div class="two-col">
+                <div class="input-group">
+                    <label for="startTime">Start Time</label>
+                    <input type="text" id="startTime" placeholder="e.g. 7:30 AM">
+                </div>
+                <div class="input-group">
+                    <label for="endTime">End Time</label>
+                    <input type="text" id="endTime" placeholder="optional">
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="color">Color</label>
+                <input type="color" id="color" value="#773dbe" style="height:40px;">
+            </div>
+            <p id="formMessage"></p>
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add Schedule Item</button>
+        </form>
+
+        <div id="list"></div>
+        <div id="loadingState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">Loading...</div>
+        <div id="emptyState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">No schedule items yet.</div>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'instructor') { window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html'; return; }
+        })
+        .catch(() => window.location.href = 'admin-login.html');
+}
+
+const form = document.getElementById('createForm');
+const messageEl = document.getElementById('formMessage');
+const submitBtn = document.getElementById('submitBtn');
+const listEl = document.getElementById('list');
+const loadingEl = document.getElementById('loadingState');
+const emptyEl = document.getElementById('emptyState');
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+}
+
+async function loadSchedule() {
+    loadingEl.style.display = 'block';
+    try {
+        const res = await fetch('/api/schedule', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
+        const data = await res.json();
+        emptyEl.style.display = data.items.length === 0 ? 'block' : 'none';
+        listEl.innerHTML = data.items.map((item) => `
+            <div class="schedule-card admin-schedule-card" data-id="${item.id}" style="--schedule-accent:${escapeHtml(item.color)}; border-left-color:${escapeHtml(item.color)};">
+                <div class="schedule-info">
+                    <div class="schedule-day-badge">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                        <span class="day">${escapeHtml((item.day || '').toLowerCase())}</span>
+                    </div>
+                    <div class="schedule-details">
+                        <div class="subject">${escapeHtml(item.subject)}</div>
+                        <div class="time">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                            <span>${escapeHtml(item.start_time || 'Time not set')}${item.end_time ? ' – ' + escapeHtml(item.end_time) : ''}</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="delete-btn" aria-label="Delete ${escapeHtml(item.subject)} schedule item">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"></path></svg>
+                    <span>Delete</span>
+                </button>
+            </div>
+        `).join('');
+        listEl.querySelectorAll('.delete-btn').forEach((btn) => {
+            btn.addEventListener('click', () => deleteItem(btn.closest('.schedule-card').dataset.id));
+        });
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+
+async function deleteItem(id) {
+    await fetch(`/api/schedule/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    loadSchedule();
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    messageEl.style.display = 'none';
+    submitBtn.disabled = true;
+
+    try {
+        const res = await fetch('/api/schedule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+                day: document.getElementById('day').value,
+                subject: document.getElementById('subject').value.trim(),
+                startTime: document.getElementById('startTime').value.trim(),
+                endTime: document.getElementById('endTime').value.trim(),
+                color: document.getElementById('color').value
+            })
+        });
+        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
+        const data = await res.json();
+        if (!res.ok) {
+            messageEl.textContent = data.error || 'Something went wrong.';
+            messageEl.style.color = '#dc2626';
+            messageEl.style.display = 'block';
+            return;
+        }
+        form.reset();
+        loadSchedule();
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
+
+loadSchedule();
+</script>
+</body>
+</html>

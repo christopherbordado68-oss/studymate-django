@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Student Added</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+.content { text-align: center; }
+.check-circle {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: #d1fae5; display: flex; align-items: center; justify-content: center;
+    margin: 20px auto 16px;
+}
+.check-circle svg { width: 52px; height: 52px; }
+h2.success-msg { color: var(--purple-light); font-size: 19px; font-weight: 700; margin-bottom: 22px; }
+.detail-card {
+    border: 1px solid #e2dde5; border-radius: 16px; padding: 18px; text-align: left; margin-bottom: 22px;
+}
+.detail-row { padding: 10px 0; border-bottom: 1px solid #eee; }
+.detail-row:last-child { border-bottom: none; }
+.detail-row .label { color: var(--purple-light); font-size: 12px; font-weight: 700; }
+.detail-row .value { color: #111; font-size: 15px; font-weight: 700; margin-top: 2px; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <div class="top-bar">
+        <h1>Notification</h1>
+    </div>
+    <div class="content">
+        <div class="check-circle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </div>
+        <h2 class="success-msg">Student Account added successfully!</h2>
+
+        <div class="detail-card" id="detailCard"></div>
+
+        <div class="actions">
+            <a href="manage-accounts.html" class="btn btn-primary btn-block">View Student List</a>
+            <a href="add-student.html" class="btn btn-outline btn-block">Add another Student</a>
+        </div>
+    </div>
+</div>
+
+<script>
+const raw = sessionStorage.getItem('lastAddedStudent');
+const card = document.getElementById('detailCard');
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+}
+
+if (!raw) {
+    window.location.href = 'manage-accounts.html';
+} else {
+    const s = JSON.parse(raw);
+    card.innerHTML = `
+        <div class="detail-row"><div class="value">${escapeHtml(s.full_name)}</div><div class="label">Student Name</div></div>
+        <div class="detail-row"><div class="value">${escapeHtml(s.student_id || 'Not set')}</div><div class="label">Student ID</div></div>
+        <div class="detail-row"><div class="value">${escapeHtml(s.course || 'Not set')}</div><div class="label">Course/Year</div></div>
+        <div class="detail-row"><div class="value">${new Date(s.created_at).toLocaleDateString()}</div><div class="label">Date Added</div></div>
+    `;
+    sessionStorage.removeItem('lastAddedStudent');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Post Assignment</title>
+<link rel="stylesheet" href="css/portal.css">
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <div class="top-bar">
+        <a href="admin-assignments.html" class="back-link">&larr;</a>
+        <h1>Post Assignment</h1>
+    </div>
+    <div class="content">
+        <form id="assignmentForm">
+            <div class="input-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" placeholder="e.g. Case Study #2" required>
+            </div>
+            <div class="input-group">
+                <label for="courseTag">Course/Subject</label>
+                <input type="text" id="courseTag" placeholder="e.g. HCI 2">
+            </div>
+            <div class="input-group">
+                <label for="dueDate">Due date &amp; time</label>
+                <input type="datetime-local" id="dueDate">
+            </div>
+            <div class="input-group">
+                <label for="content">Details</label>
+                <textarea id="content" rows="6" placeholder="Assignment instructions..."></textarea>
+            </div>
+
+            <p id="formMessage"></p>
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Post to Students</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'instructor') window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
+        })
+        .catch(() => window.location.href = 'admin-login.html');
+}
+
+const form = document.getElementById('assignmentForm');
+const messageEl = document.getElementById('formMessage');
+const submitBtn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    messageEl.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving...';
+
+    try {
+        const res = await fetch('/api/assignments', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+                title: document.getElementById('title').value.trim(),
+                courseTag: document.getElementById('courseTag').value.trim(),
+                dueDate: document.getElementById('dueDate').value
+                    ? new Date(document.getElementById('dueDate').value).toISOString()
+                    : '',
+                content: document.getElementById('content').value.trim()
+            })
+        });
+        if (res.status === 401) { window.location.href = 'admin-login.html'; return; }
+        if (res.status === 403) { window.location.href = 'student-dashboard.html'; return; }
+        const data = await res.json();
+        if (!res.ok) {
+            messageEl.textContent = data.error || 'Something went wrong.';
+            messageEl.style.color = '#dc2626';
+            messageEl.style.display = 'block';
+            return;
+        }
+        window.location.href = 'assignment-saved.html';
+    } catch (err) {
+        messageEl.textContent = 'Could not reach the server.';
+        messageEl.style.color = '#dc2626';
+        messageEl.style.display = 'block';
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Post to Students';
+    }
+});
+</script>
+</body>
+</html>

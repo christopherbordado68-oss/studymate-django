@@ -1,0 +1,33 @@
+{
+  "colors": {
+    "purpleDeep": "#4D2B70",
+    "purpleMid": "#69438D",
+    "purpleLight": "#76529A",
+    "welcomeDeep": "#533079",
+    "welcomeMid": "#71459D",
+    "welcomeLight": "#8961B1",
+    "ink": "#282333",
+    "muted": "#777180",
+    "border": "#ECE7F0",
+    "canvas": "#F7F5FA",
+    "white": "#FFFFFF",
+    "iconLavender": "#F1EAFA",
+    "iconBlue": "#E9F4F6",
+    "iconGold": "#FAF2DF",
+    "iconGreen": "#EAF4ED"
+  },
+  "typography": {
+    "fontFamily": "Inter, system-ui, sans-serif",
+    "title": { "fontSize": 34, "fontWeight": 750, "letterSpacing": -1.5 },
+    "sectionTitle": { "fontSize": 19, "fontWeight": 700 },
+    "cardTitle": { "fontSize": 15, "fontWeight": 700 },
+    "body": { "fontSize": 13, "fontWeight": 400 },
+    "caption": { "fontSize": 11, "fontWeight": 500 }
+  },
+  "spacing": [4, 8, 12, 16, 20, 24, 32, 40],
+  "radii": { "small": 10, "tile": 18, "panel": 23, "shell": 28, "pill": 999 },
+  "shadows": {
+    "card": "0 3px 10px rgba(50, 34, 70, 0.025)",
+    "shell": "0 22px 60px rgba(50, 34, 70, 0.12)"
+  }
+}

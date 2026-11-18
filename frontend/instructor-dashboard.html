@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Instructor</title>
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/polish.css?v=instructor-dashboard-2">
+</head>
+<body class="admin-dashboard-page">
+<div class="admin-dashboard" id="dashboardRoot" style="display:none;">
+    <header class="admin-topbar">
+        <a class="dashboard-brand" href="instructor-dashboard.html" aria-label="Study Mate instructor home">
+            <img src="logo.jpg" alt="">
+            <span>Study Mate <small>Instructor portal</small></span>
+        </a>
+        <div class="admin-account">
+            <a class="admin-account-profile" href="profile.html" aria-label="Open instructor profile">
+                <span class="admin-avatar"><img src="adminprofile.jpg" alt=""></span>
+                <span class="admin-account-copy"><strong id="instructorName">Instructor</strong><small class="instructor-role-tag">INSTRUCTOR</small></span>
+            </a>
+            <button class="account-logout" id="logoutLink" type="button" aria-label="Log out" title="Log out">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            </button>
+        </div>
+    </header>
+    <main class="admin-content">
+        <section class="admin-welcome">
+            <div>
+                <span class="eyebrow">INSTRUCTOR PORTAL</span>
+                <h1>Welcome, <span id="welcomeName">Instructor</span></h1>
+                <p>Post class updates, manage assignments, review student work, and organize the schedule.</p>
+            </div>
+            <div class="admin-welcome-seal"><img src="logo.jpg" alt="Colegio de Kidapawan"></div>
+        </section>
+        <section class="admin-tools" aria-labelledby="instructorToolsTitle">
+            <div class="section-heading"><div><h2 id="instructorToolsTitle">Teaching tools</h2><p>Manage your classes and student work.</p></div></div>
+            <div class="admin-tool-grid">
+                <a class="admin-tool" href="admin-assignments.html"><span class="admin-tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span><span><strong>Assignments & submissions</strong><small>Post work, review files, and give grades</small></span><b aria-hidden="true">→</b></a>
+                <a class="admin-tool" href="admin-announcements.html?v=instructor-1"><span class="admin-tool-icon"><img src="announcements.png" alt=""></span><span><strong>Announcements</strong><small>Post updates for your students</small></span><b aria-hidden="true">→</b></a>
+                <a class="admin-tool" href="admin-schedule.html"><span class="admin-tool-icon"><img src="Schedules.png" alt=""></span><span><strong>Class schedule</strong><small>Add schedule items for your classes</small></span><b aria-hidden="true">→</b></a>
+            </div>
+        </section>
+        <footer class="dashboard-footer"><span>Study Mate · Colegio de Kidapawan</span><span>Instructor portal</span></footer>
+    </main>
+</div>
+<div id="loadingState">Checking session...</div>
+<div id="errorState">Could not verify your session. Redirecting to login...</div>
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+const loadingEl = document.getElementById('loadingState');
+const errorEl = document.getElementById('errorState');
+const rootEl = document.getElementById('dashboardRoot');
+if (!token) {
+    window.location.href = 'admin-login.html';
+} else {
+    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (data.user.role !== 'instructor') {
+                window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
+                return;
+            }
+            const name = data.user.full_name || (data.user.email || '').split('@')[0] || 'Instructor';
+            document.getElementById('instructorName').textContent = name;
+            document.getElementById('welcomeName').textContent = name.split(' ')[0];
+            loadingEl.style.display = 'none';
+            rootEl.style.display = 'block';
+        })
+        .catch(() => {
+            loadingEl.style.display = 'none';
+            errorEl.style.display = 'block';
+            setTimeout(() => window.location.href = 'admin-login.html', 1500);
+        });
+}
+document.getElementById('logoutLink').addEventListener('click', () => {
+    localStorage.removeItem('token'); localStorage.removeItem('user');
+    sessionStorage.removeItem('token'); sessionStorage.removeItem('user');
+    window.location.href = 'login.html';
+});
+</script>
+</body>
+</html>

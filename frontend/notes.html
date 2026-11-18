@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kadwa:wght@400;700&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple: #773dbe;
+    --label: #9835b1;
+    --line: #c0afaf;
+    --display: "Lalezar", "Arial Black", Impact, sans-serif;
+    --body: "Kadwa", Georgia, "Times New Roman", serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #d9cfe8;
+    display: flex;
+    justify-content: center;
+    font-family: var(--body);
+    color: #000;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 402px;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 874px;
+    background: var(--purple);
+    position: relative;
+    overflow: hidden;
+    align-self: center;
+  }
+  @media (max-width: 440px) { .app { max-height: none; } }
+
+  .screen { display: none; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ---------- Purple top ---------- */
+  .top {
+    position: relative;
+    flex: 0 0 auto;
+    height: 146px;
+    color: #fff;
+  }
+  #editScreen .top { height: 139px; }
+
+  .back {
+    position: absolute;
+    left: 12px; top: 28px;
+    width: 40px; height: 36px;
+    background: none; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+  }
+  .back svg { width: 28px; height: 24px; }
+
+  .top h1 {
+    margin: 0;
+    position: absolute;
+    left: 0; right: 0; top: 57px;
+    text-align: center;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.2;
+    color: #fff;
+  }
+  #editScreen .top h1 { top: 62px; }
+  #listScreen .top h1 { right: 22px; }
+
+  .top .notebook {
+    position: absolute;
+    left: 254px; top: 44px;
+    width: 51px; height: 63px;
+  }
+
+  .delete-link {
+    position: absolute;
+    right: 14px; top: 34px;
+    background: none; border: none;
+    color: #fff;
+    font: 400 16px var(--display);
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 8px;
+    display: none;
+  }
+  .delete-link.visible { display: block; }
+
+  /* ---------- White panel ---------- */
+  .panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #fffefe;
+    border: 1px solid #969696;
+    border-bottom: none;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :focus-visible { outline: 3px solid #f5b301; outline-offset: 2px; }
+
+  /* ---------- List screen ---------- */
+  .search {
+    margin: 12px 43px 0;
+    height: 30px;
+    border: 1px solid #7126cc;
+    border-radius: 9px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .search svg { width: 22px; height: 22px; flex: none; }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: 400 16px var(--display);
+    color: #000;
+  }
+  .search input::placeholder { color: #aca8a8; }
+  .search:focus-within { outline: 3px solid #f5b301; outline-offset: 2px; }
+
+  .section-label {
+    margin: 12px 0 0 42px;
+    font: 400 16px var(--display);
+    color: #9f0be4;
+    line-height: 1.2;
+  }
+
+  .notes {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 28px 110px;
+  }
+
+  .card {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    text-align: center;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    padding: 8px 14px 14px;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    min-height: 89px;
+  }
+  .card:first-child { margin-top: 10px; }
+  .card h3 {
+    margin: 0 0 6px;
+    font: 400 15px var(--body);
+  }
+  .card .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tile {
+    flex: none;
+    width: 43px; height: 40px;
+    border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .tile::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: var(--tile);
+    opacity: .48;
+  }
+  .tile svg { position: relative; width: 26px; height: 26px; }
+  .card .text {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: left;
+    white-space: pre-line;
+    overflow: hidden;
+    max-height: 4.6em;
+    padding-left: 4px;
+  }
+  .card .date { flex: none; font-size: 10px; align-self: flex-start; margin-top: 8px; }
+
+  .empty {
+    margin: 48px 20px 0;
+    text-align: center;
+    font: 400 14px var(--body);
+    color: #6d6d6d;
+    line-height: 1.6;
+  }
+  .empty strong { display: block; font: 400 20px var(--display); color: var(--purple); }
+
+  .create {
+    position: absolute;
+    left: 50%; bottom: 31px;
+    transform: translateX(-50%);
+    width: 287px; height: 68px;
+    max-width: calc(100% - 40px);
+    border: none;
+    background: var(--purple);
+    color: #fff;
+    border-radius: 28px;
+    font: 400 16px var(--display);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px;
+  }
+  .create svg { width: 31px; height: 31px; }
+  .create:hover { background: #6a32ad; }
+
+  /* ---------- Edit screen ---------- */
+  .form { padding: 12px 43px 0; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  label.field {
+    display: block;
+    font: 400 20px var(--display);
+    color: var(--label);
+    line-height: 1.2;
+  }
+  #noteTitle {
+    width: 100%;
+    height: 38px;
+    margin-top: 6px;
+    border: 1px solid #5023d8;
+    border-radius: 8px;
+    background: #fffefe;
+    padding: 0 18px;
+    font: 400 16px var(--display);
+    color: #000;
+    outline: none;
+  }
+  #noteTitle::placeholder { color: #b9afaf; }
+  #noteTitle:focus-visible { outline: 3px solid #f5b301; outline-offset: 2px; }
+
+  .content-label { margin: 20px 0 0 10px; }
+
+  .editor-box {
+    margin: 8px 2px 0;
+    flex: 1 1 auto;
+    min-height: 220px;
+    max-height: 429px;
+    border: 1px solid #949494;
+    border-radius: 9px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .toolbar {
+    flex: none;
+    height: 47px;
+    background: rgba(114, 45, 234, .55);
+    border-bottom: 1px solid #000;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar button {
+    width: 38px; height: 36px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .toolbar button:hover { background: rgba(255,255,255,.3); }
+  .toolbar button.active { background: rgba(255,255,255,.65); }
+  .toolbar .b { font: 700 24px var(--body); }
+  .toolbar .i { font: italic 700 24px var(--body); }
+  .toolbar .u { font: 700 24px var(--body); text-decoration: underline; }
+  .toolbar svg { width: 24px; height: 24px; }
+
+  #noteBody {
+    flex: 1;
+    padding: 18px 14px;
+    overflow-y: auto;
+    outline: none;
+    font: 400 16px/1.5 var(--body);
+    word-wrap: break-word;
+  }
+  #noteBody:empty::before {
+    content: attr(data-placeholder);
+    font: 400 20px var(--display);
+    color: #939090;
+  }
+  #noteBody img { max-width: 100%; height: auto; border-radius: 6px; }
+
+  .actions {
+    flex: none;
+    display: flex;
+    gap: 20px;
+    padding: 24px 45px 30px;
+  }
+  .actions button {
+    height: 39px;
+    border-radius: 8px;
+    font: 400 20px var(--display);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px;
+  }
+  .cancel { flex: 136; background: #fefafa; border: 1px solid #972bdf; color: #7721df; }
+  .save { flex: 156; background: var(--purple); border: 1px solid #b2b2b2; color: #fff; }
+  .save svg { width: 20px; height: 20px; }
+  .cancel:hover { background: #f4eafd; }
+  .save:hover { background: #6a32ad; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= NOTES LIST ================= -->
+  <section class="screen active" id="listScreen">
+    <div class="top">
+      <a class="home-back" href="student-dashboard.html" aria-label="Back to dashboard" title="Back to dashboard">
+        <svg viewBox="0 0 28 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M26 12H3M12 3L3 12l9 9"/>
+        </svg>
+      </a>
+      <h1>Notes</h1>
+      <svg class="notebook" viewBox="0 0 51 63" fill="none" stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M14 8h28a4 4 0 0 1 4 4v42a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="#773dbe"/>
+        <path d="M6 14v43a4 4 0 0 0 4 4h30" />
+        <path d="M18 3v10M26 3v10M34 3v10" stroke-width="4"/>
+        <path d="M18 24h20M18 32h20M18 40h20M18 48h12" stroke-width="2.5"/>
+      </svg>
+    </div>
+
+    <div class="panel">
+      <label class="search" for="searchInput">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search your notes.." autocomplete="off">
+      </label>
+      <div class="section-label">My Notes</div>
+      <div class="notes" id="notesList"></div>
+
+      <button class="create" id="createBtn">
+        <svg viewBox="0 0 31 31" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="15.5" cy="15.5" r="13"/><path d="M15.5 8.5v14M8.5 15.5h14"/>
+        </svg>
+        Create a new note
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= ADD / EDIT NOTE ================= -->
+  <section class="screen" id="editScreen">
+    <div class="top">
+      <button class="back" id="backBtn" aria-label="Back to notes">
+        <svg viewBox="0 0 28 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M26 12H3M12 3L3 12l9 9"/>
+        </svg>
+      </button>
+      <h1 id="screenTitle">Add new notes</h1>
+      <button class="delete-link" id="deleteBtn">Delete</button>
+    </div>
+
+    <div class="panel">
+      <div class="form">
+        <label class="field" for="noteTitle">Note Title</label>
+        <input id="noteTitle" type="text" placeholder="System Analysis" autocomplete="off">
+
+        <label class="field content-label" id="contentLabel">Note Content</label>
+        <div class="editor-box">
+          <div class="toolbar" role="toolbar" aria-label="Text formatting">
+            <button type="button" class="b" data-cmd="bold" aria-label="Bold">B</button>
+            <button type="button" class="i" data-cmd="italic" aria-label="Italic">I</button>
+            <button type="button" class="u" data-cmd="underline" aria-label="Underline">U</button>
+            <button type="button" id="imageBtn" aria-label="Insert image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="4" width="19" height="16" rx="2" fill="#000"/>
+                <circle cx="8.5" cy="9.5" r="2" fill="#c9b6f5" stroke="none"/>
+                <path d="M3 18l6-5 4 3 3-2.5 5 4.5" stroke="#c9b6f5" fill="none"/>
+              </svg>
+            </button>
+            <span class="spacer"></span>
+            <button type="button" data-cmd="undo" aria-label="Undo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/>
+              </svg>
+            </button>
+            <button type="button" data-cmd="redo" aria-label="Redo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 5l5 5-5 5"/><path d="M20 10H10a6 6 0 0 0 0 12h3"/>
+              </svg>
+            </button>
+          </div>
+          <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="contentLabel" data-placeholder="Write your note here"></div>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" hidden>
+      </div>
+
+      <div class="actions">
+        <button class="cancel" id="cancelBtn" type="button">Cancel</button>
+        <button class="save" id="saveBtn" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M2 2h13l3 3v13H2z" fill="#000"/>
+            <rect x="5" y="2" width="9" height="6" fill="#fff"/>
+            <rect x="11" y="3" width="2" height="4" fill="#000"/>
+            <rect x="5" y="11" width="10" height="7" fill="#fff"/>
+          </svg>
+          Save note
+        </button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const STORAGE_KEY = "studymate-notes";
+  const COLORS = [
+    { main: "#275de5", tile: "#1269eb" },
+    { main: "#773dbe", tile: "#6315c3" },
+    { main: "#bbc800", tile: "#cee611" }
+  ];
+
+  const listScreen = document.getElementById("listScreen");
+  const editScreen = document.getElementById("editScreen");
+  const notesList  = document.getElementById("notesList");
+  const searchInput = document.getElementById("searchInput");
+  const titleInput = document.getElementById("noteTitle");
+  const editor     = document.getElementById("noteBody");
+  const deleteBtn  = document.getElementById("deleteBtn");
+
+  // Starter notes from the design (you can edit or delete them)
+  const SEED = [
+    { id: 1, title: "System Analysis Notes", color: 0, date: "2026-08-18",
+      body: "Key concepts, data flow, process flow." },
+    { id: 2, title: "Study Reminders", color: 1, date: "2026-08-18",
+      body: "Review for HCI 2<br>Finish Appdev application.<br>Quiz for PT on friday" },
+    { id: 3, title: "Projects", color: 2, date: "2026-08-18",
+      body: "Install Oracle Virtual Box take a screenshot an pass it in saturday" }
+  ];
+
+  let notes;
+  try { notes = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+  if (!Array.isArray(notes)) notes = SEED;
+
+  let editingId = null;
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); }
+    catch (e) { alert("Couldn't save. The note may be too large (try smaller images)."); }
+  }
+
+  function show(name) {
+    listScreen.classList.toggle("active", name === "list");
+    editScreen.classList.toggle("active", name === "edit");
+  }
+
+  /* ---------- Helpers ---------- */
+  function plainText(html) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html.replace(/<(br|\/div|\/p|\/li)\s*\/?>/gi, "\n$&");
+    return tmp.textContent.trim().replace(/\n{2,}/g, "\n");
+  }
+  function formatDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  }
+  function todayISO() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  const TILE_ICON = `
+    <svg viewBox="0 0 26 26" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="5" y="3" width="16" height="20" rx="2.5"/>
+      <path d="M9 3V1.5M17 3V1.5M9 9l1.2 1.2L12.5 8M9 14l1.2 1.2 2.3-2.2M9 19l1.2 1.2 2.3-2.2M15 9h3M15 14h3M15 19h3"/>
+    </svg>`;
+
+  /* ---------- Render list ---------- */
+  function renderList() {
+    const q = searchInput.value.trim().toLowerCase();
+    const shown = notes.filter(n =>
+      !q || n.title.toLowerCase().includes(q) || plainText(n.body).toLowerCase().includes(q));
+
+    notesList.innerHTML = "";
+
+    if (!shown.length) {
+      notesList.innerHTML = q
+        ? '<div class="empty"><strong>No matches</strong>Try a different word.</div>'
+        : '<div class="empty"><strong>No notes yet</strong>Select Create a new note to add your first one.</div>';
+      return;
+    }
+
+    shown.forEach(note => {
+      const c = COLORS[note.color % COLORS.length];
+      const card = document.createElement("button");
+      card.className = "card";
+      card.innerHTML = `
+        <h3></h3>
+        <div class="row">
+          <div class="tile">${TILE_ICON}</div>
+          <div class="text"></div>
+          <div class="date"></div>
+        </div>`;
+      card.style.setProperty("--tile", c.tile);
+      const h3 = card.querySelector("h3");
+      h3.textContent = note.title;
+      h3.style.color = c.main;
+      card.querySelector(".tile").style.setProperty("--tile", c.tile);
+      card.querySelector(".text").textContent = plainText(note.body);
+      card.querySelector(".date").textContent = formatDate(note.date);
+      card.addEventListener("click", () => openEditor(note));
+      notesList.appendChild(card);
+    });
+  }
+
+  /* ---------- Editor ---------- */
+  function openEditor(note) {
+    editingId = note ? note.id : null;
+    document.getElementById("screenTitle").textContent = note ? "Edit note" : "Add new notes";
+    deleteBtn.classList.toggle("visible", !!note);
+    titleInput.value = note ? note.title : "";
+    editor.innerHTML = note ? note.body : "";
+    updateActive();
+    show("edit");
+    (note ? editor : titleInput).focus();
+  }
+
+  const fmtButtons = document.querySelectorAll(".toolbar [data-cmd]");
+
+  fmtButtons.forEach(btn => {
+    // mousedown + preventDefault keeps the text selection inside the editor
+    btn.addEventListener("mousedown", e => {
+      e.preventDefault();
+      editor.focus();
+      document.execCommand(btn.dataset.cmd, false, null);
+      updateActive();
+    });
+    btn.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        editor.focus();
+        document.execCommand(btn.dataset.cmd, false, null);
+        updateActive();
+      }
+    });
+  });
+
+  function updateActive() {
+    fmtButtons.forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      if (cmd === "undo" || cmd === "redo") return;
+      btn.classList.toggle("active", document.queryCommandState(cmd));
+    });
+  }
+  editor.addEventListener("keyup", updateActive);
+  editor.addEventListener("mouseup", updateActive);
+  document.addEventListener("selectionchange", () => {
+    if (document.activeElement === editor) updateActive();
+  });
+
+  // Insert image
+  const imageInput = document.getElementById("imageInput");
+  document.getElementById("imageBtn").addEventListener("mousedown", e => e.preventDefault());
+  document.getElementById("imageBtn").addEventListener("click", () => imageInput.click());
+
+  let savedRange = null;
+  document.getElementById("imageBtn").addEventListener("mousedown", () => {
+    const sel = window.getSelection();
+    if (sel.rangeCount && editor.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange();
+  });
+
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      editor.focus();
+      if (savedRange) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(savedRange);
+      }
+      document.execCommand("insertImage", false, reader.result);
+      imageInput.value = "";
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------- Save / cancel / delete ---------- */
+  document.getElementById("saveBtn").addEventListener("click", () => {
+    const title = titleInput.value.trim() || "Untitled";
+    const body  = editor.innerHTML.trim();
+
+    if (editingId !== null) {
+      const n = notes.find(n => n.id === editingId);
+      n.title = title; n.body = body;
+    } else {
+      notes.unshift({
+        id: Date.now(),
+        title, body,
+        color: notes.length % COLORS.length,
+        date: todayISO()
+      });
+    }
+    persist();
+    searchInput.value = "";
+    renderList();
+    show("list");
+  });
+
+  document.getElementById("cancelBtn").addEventListener("click", () => show("list"));
+  document.getElementById("backBtn").addEventListener("click", () => show("list"));
+
+  deleteBtn.addEventListener("click", () => {
+    if (editingId === null) return;
+    notes = notes.filter(n => n.id !== editingId);
+    persist();
+    renderList();
+    show("list");
+  });
+
+  /* ---------- List actions ---------- */
+  document.getElementById("createBtn").addEventListener("click", () => openEditor(null));
+  searchInput.addEventListener("input", renderList);
+
+  renderList();
+</script>
+</body>
+</html>

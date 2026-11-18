@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Manage Instructors</title>
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/polish.css">
+<style>
+.content { padding-top:4px; }
+.manage-intro { display:flex; align-items:center; gap:12px; margin:0 0 16px; padding:13px; color:#51465e; background:#fff; border:1px solid #eee9f2; border-radius:14px; }
+.manage-intro strong,.manage-intro small { display:block; }
+.manage-intro strong { color:#282333; font-size:13px; }
+.manage-intro small { margin-top:3px; color:#777180; font-size:11px; line-height:1.4; }
+.add-link { flex:0 0 auto; padding:9px 12px; color:#fff; background:#7046a5; border-radius:10px; font-size:11px; font-weight:750; text-decoration:none; }
+.search-wrap { margin:0 0 14px; }
+.instructor-card { display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:16px; margin:0 0 12px; padding:18px; background:#fff; border:1px solid #e9e3ef; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+.instructor-card:hover { border-color:#d8c9e7; box-shadow:0 10px 24px rgba(50,34,70,.08); transform:translateY(-1px); }
+.instructor-card .avatar { display:grid; width:54px; height:54px; place-items:center; color:#fff; background:linear-gradient(145deg,#946cbe,#573477); border:3px solid #fff; border-radius:50%; box-shadow:0 8px 18px rgba(76,47,106,.25); font-size:20px; font-weight:800; transform:translateY(-3px); }
+.instructor-card .info { flex:1; min-width:0; }
+.instructor-card .identity { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.instructor-card .name { color:#241d30; font-size:16px; font-weight:850; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.instructor-card .meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; margin-top:8px; color:#4e4758; font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+.instructor-card .meta-item { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.instructor-card .meta-label { color:#71697b; font-weight:750; }
+.instructor-card .role-tag { display:inline-flex; align-items:center; padding:4px 9px; color:#4e2879; background:#efe6f8; border:1px solid #ddcbea; border-radius:999px; font-size:9px; font-weight:850; letter-spacing:.1em; }
+.card-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.status-toggle-btn,.delete-btn { min-height:36px; border:1px solid transparent; border-radius:10px; padding:0 12px; font-size:11px; font-weight:750; cursor:pointer; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
+.status-active { color:#1e7042; background:#eaf6ee; border-color:#d6ebdc; }
+.status-inactive { color:#a7373d; background:#fff1f1; border-color:#f3dddd; }
+.delete-btn { color:#a7373d; background:#fff; border-color:#f0d8da; }
+.delete-btn:hover { background:#fff1f1; border-color:#eabec1; }
+.edit-btn { color:#5c3288; background:#f4eff9; border-color:#e6dced; }
+.edit-btn:hover { background:#ece3f5; border-color:#d9c9e8; }
+.edit-dialog { width:min(480px,calc(100% - 28px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto; color:#282333; background:#fff; border:1px solid #eee9f2; border-radius:18px; box-shadow:0 20px 60px rgba(35,20,50,.24); }
+.edit-dialog::backdrop { background:rgba(34,22,45,.5); }
+.edit-dialog form { padding:20px; }
+.edit-dialog h2 { margin:0 0 5px; font-size:19px; }
+.edit-dialog p { margin:0 0 16px; color:#777180; font-size:12px; line-height:1.5; }
+.edit-dialog .input-group { margin-bottom:13px; }
+.dialog-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:16px; }
+.dialog-actions button { min-height:40px; padding:0 14px; border:0; border-radius:10px; font-size:12px; font-weight:750; cursor:pointer; }
+.dialog-cancel { color:#5d5667; background:#f1eff4; }
+.dialog-save { color:#fff; background:#7046a5; }
+.dialog-message { min-height:18px; margin-top:8px !important; color:#b83c42 !important; }
+.pagination { display:flex; justify-content:center; align-items:center; gap:8px; margin-top:16px; }
+.pagination button { width:32px; height:30px; color:#fff; background:#7046a5; border:0; border-radius:6px; font-weight:700; }
+.pagination button:disabled { opacity:.4; }
+.page-info,.results-info { color:#777180; font-size:11px; font-weight:700; text-align:center; }
+#loadingState,#errorState { display:none; padding:24px; text-align:center; color:#777180; font-size:13px; font-weight:700; }
+#errorState { color:#b83c42; }
+@media(max-width:520px) {
+    .manage-intro { align-items:flex-start; flex-wrap:wrap; }
+    .add-link { margin-left:52px; }
+    .instructor-card { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:11px; padding:15px; }
+    .instructor-card .avatar { width:46px; height:46px; font-size:17px; }
+    .instructor-card .name { font-size:15px; }
+    .instructor-card .meta { gap:4px 10px; font-size:12px; }
+    .card-actions { grid-column:2; justify-content:flex-start; flex-wrap:wrap; margin-top:1px; }
+    .status-toggle-btn,.delete-btn { min-height:34px; padding:0 11px; }
+}
+</style>
+</head>
+<body>
+<div class="phone-frame">
+    <header class="top-bar">
+        <a href="admin-dashboard.html" id="backLink" class="back-link" aria-label="Back to admin dashboard">&larr;</a>
+        <h1>Manage Instructors</h1>
+    </header>
+    <main class="content">
+        <div class="manage-intro">
+            <span class="profile-icon" aria-hidden="true">I</span>
+            <div style="flex:1"><strong>Instructor accounts</strong><small>Edit instructor details and passwords, manage access, or remove an account.</small></div>
+            <a class="add-link" href="add-instructor.html">+ Add</a>
+        </div>
+        <div class="search-wrap"><input id="searchInput" type="search" placeholder="Search name, instructor ID, or email" aria-label="Search instructors"></div>
+        <div id="instructorRows"></div>
+        <div id="loadingState">Loading instructors...</div>
+        <div id="errorState">Could not load instructor accounts.</div>
+        <div class="results-info" id="resultsInfo"></div>
+        <div class="pagination" id="pagination"></div>
+    </main>
+</div>
+<dialog class="edit-dialog" id="editDialog" aria-labelledby="editTitle">
+    <form id="editForm">
+        <h2 id="editTitle">Edit instructor account</h2>
+        <p>Update the instructor’s details or set a new password. Leave the password blank to keep the current one.</p>
+        <div class="input-group"><label for="editFullName">Full name</label><input id="editFullName" name="fullName" required></div>
+        <div class="input-group"><label for="editInstructorId">Instructor ID</label><input id="editInstructorId" name="instructorId"></div>
+        <div class="input-group"><label for="editEmail">Email address</label><input id="editEmail" name="email" type="email" required></div>
+        <div class="input-group"><label for="editDepartment">Department</label><input id="editDepartment" name="department"></div>
+        <div class="input-group"><label for="editPassword">New password</label><input id="editPassword" name="password" type="password" minlength="8" autocomplete="new-password"></div>
+        <p class="dialog-message" id="editMessage" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button type="button" class="dialog-cancel" id="cancelEdit">Cancel</button><button type="submit" class="dialog-save" id="saveEdit">Save changes</button></div>
+    </form>
+</dialog>
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+const rowsEl = document.getElementById('instructorRows');
+const loadingEl = document.getElementById('loadingState');
+const errorEl = document.getElementById('errorState');
+const resultsInfoEl = document.getElementById('resultsInfo');
+const paginationEl = document.getElementById('pagination');
+const searchInput = document.getElementById('searchInput');
+const editDialog = document.getElementById('editDialog');
+const editForm = document.getElementById('editForm');
+const editMessage = document.getElementById('editMessage');
+const saveEditButton = document.getElementById('saveEdit');
+const PAGE_SIZE = 6;
+let currentPage = 1;
+let currentQuery = '';
+let searchDebounce;
+if (!token) window.location.href = 'admin-login.html';
+else fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
+    .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (data.user.role !== 'admin') { window.location.href = data.user.role === 'instructor' ? 'instructor-dashboard.html' : 'student-dashboard.html'; return; }
+    })
+    .catch(() => { window.location.href = 'admin-login.html'; });
+
+function escapeHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML;
+}
+async function loadInstructors() {
+    loadingEl.style.display = 'block';
+    errorEl.style.display = 'none';
+    try {
+        const params = new URLSearchParams({ page: currentPage, pageSize: PAGE_SIZE });
+        if (currentQuery) params.set('q', currentQuery);
+        const response = await fetch(`/api/instructors?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        renderRows(data.instructors);
+        renderPagination(data.total, data.page, data.pageSize);
+    } catch (_) {
+        errorEl.style.display = 'block';
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+function renderRows(instructors) {
+    if (!instructors.length) {
+        rowsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#888;font-size:13px">No instructors found.</div>';
+        return;
+    }
+    rowsEl.innerHTML = instructors.map((instructor) => `
+        <article class="instructor-card" data-id="${instructor.id}">
+            <div class="avatar" aria-hidden="true">${escapeHtml((instructor.full_name || 'I').trim().charAt(0).toUpperCase())}</div>
+            <div class="info">
+                <div class="identity"><div class="name">${escapeHtml(instructor.full_name || '(no name)')}</div><span class="role-tag">INSTRUCTOR</span></div>
+                <div class="meta">
+                    <span class="meta-item">${escapeHtml(instructor.email)}</span>
+                    <span class="meta-item"><span class="meta-label">ID</span>${escapeHtml(instructor.instructor_id || 'Not set')}</span>
+                    ${instructor.department ? `<span class="meta-item"><span class="meta-label">Department</span>${escapeHtml(instructor.department)}</span>` : ''}
+                </div>
+            </div>
+            <div class="card-actions">
+                <button type="button" class="status-toggle-btn edit-btn">Edit</button>
+                <button type="button" class="status-toggle-btn ${instructor.status === 'active' ? 'status-active' : 'status-inactive'}" data-status="${instructor.status}">${escapeHtml(instructor.status)}</button>
+                <button type="button" class="delete-btn">Delete</button>
+            </div>
+        </article>`).join('');
+    rowsEl.querySelectorAll('.edit-btn').forEach((button, index) => button.addEventListener('click', () => openEdit(instructors[index])));
+    rowsEl.querySelectorAll('.status-toggle-btn:not(.edit-btn)').forEach((button) => button.addEventListener('click', () => toggleStatus(button)));
+    rowsEl.querySelectorAll('.delete-btn').forEach((button) => button.addEventListener('click', () => deleteInstructor(button)));
+}
+function openEdit(instructor) {
+    editForm.dataset.instructorId = instructor.id;
+    editForm.elements.fullName.value = instructor.full_name || '';
+    editForm.elements.instructorId.value = instructor.instructor_id || '';
+    editForm.elements.email.value = instructor.email || '';
+    editForm.elements.department.value = instructor.department || '';
+    editForm.elements.password.value = '';
+    editMessage.textContent = '';
+    editDialog.showModal();
+}
+document.getElementById('cancelEdit').addEventListener('click', () => editDialog.close());
+editForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    editMessage.textContent = '';
+    saveEditButton.disabled = true;
+    saveEditButton.textContent = 'Saving…';
+    const changes = {
+        fullName: editForm.elements.fullName.value.trim(),
+        instructorId: editForm.elements.instructorId.value.trim(),
+        email: editForm.elements.email.value.trim(),
+        department: editForm.elements.department.value.trim()
+    };
+    if (editForm.elements.password.value) changes.password = editForm.elements.password.value;
+    try {
+        const response = await fetch(`/api/instructors/${editForm.dataset.instructorId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(changes)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not update this instructor account.');
+        editDialog.close();
+        await loadInstructors();
+    } catch (error) {
+        editMessage.textContent = error.message || 'Could not update this instructor account.';
+    } finally {
+        saveEditButton.disabled = false;
+        saveEditButton.textContent = 'Save changes';
+    }
+});
+async function toggleStatus(button) {
+    const card = button.closest('.instructor-card');
+    const status = button.dataset.status === 'active' ? 'inactive' : 'active';
+    button.disabled = true;
+    try {
+        const response = await fetch(`/api/instructors/${card.dataset.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ status })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not update account status.');
+        await loadInstructors();
+    } catch (error) {
+        window.alert(error.message || 'Could not update account status.');
+        button.disabled = false;
+    }
+}
+async function deleteInstructor(button) {
+    const card = button.closest('.instructor-card');
+    button.disabled = true;
+    button.textContent = 'Deleting...';
+    try {
+        const response = await fetch(`/api/instructors/${card.dataset.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error();
+        await loadInstructors();
+    } catch (_) {
+        window.alert('Could not delete this instructor account.');
+        button.disabled = false;
+        button.textContent = 'Delete';
+    }
+}
+function renderPagination(total, page, pageSize) {
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const first = total ? (page - 1) * pageSize + 1 : 0;
+    resultsInfoEl.textContent = `Showing ${first} to ${Math.min(total, page * pageSize)} of ${total} instructors`;
+    paginationEl.innerHTML = `<button id="prevBtn" ${page <= 1 ? 'disabled' : ''}>&lt;</button><span class="page-info">${page} / ${pageCount}</span><button id="nextBtn" ${page >= pageCount ? 'disabled' : ''}>&gt;</button>`;
+    document.getElementById('prevBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; loadInstructors(); } });
+    document.getElementById('nextBtn').addEventListener('click', () => { if (currentPage < pageCount) { currentPage++; loadInstructors(); } });
+}
+searchInput.addEventListener('input', () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => { currentQuery = searchInput.value.trim(); currentPage = 1; loadInstructors(); }, 250);
+});
+loadInstructors();
+</script>
+</body>
+</html>

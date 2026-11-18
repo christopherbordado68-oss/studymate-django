@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+users.db
+*.sqlite3
+.env
+venv/
+env/
+.venv/
+
+# User-uploaded files (runtime data, not source)
+media/

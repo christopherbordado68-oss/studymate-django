@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Mate - Announcements</title>
+<link rel="stylesheet" href="css/portal.css">
+<style>
+body { background: #fbfbfb; }
+.top-bar { justify-content: center; gap: 10px; position: relative; }
+.top-bar svg { width: 24px; height: 24px; stroke: white; }
+.content { background: #fbfbfb; }
+.announcement-card {
+    background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--purple-mid);
+}
+.announcement-card .title { font-weight: 800; font-size: 15px; color: #111; margin-bottom: 6px; }
+.announcement-card .body { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 8px; }
+.announcement-card .date { font-size: 11px; color: #aaa; font-weight: 700; }
+#emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
+#errorState { color: #dc2626; }
+</style>
+  <link rel="stylesheet" href="css/polish.css">
+</head>
+<body>
+<div class="phone-frame">
+    <div class="top-bar">
+        <a href="student-dashboard.html" class="back-link" style="position:absolute; left:20px;">&larr;</a>
+        <h1>Announcements</h1>
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"></path><path d="M11 14v5a2 2 0 0 0 4 0v-2"></path></svg>
+    </div>
+    <div class="content">
+        <div id="list"></div>
+        <div id="loadingState">Loading announcements...</div>
+        <div id="emptyState">No announcements yet.</div>
+        <div id="errorState">Could not load announcements.</div>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+}
+
+async function loadAnnouncements() {
+    const listEl = document.getElementById('list');
+    const loadingEl = document.getElementById('loadingState');
+    const emptyEl = document.getElementById('emptyState');
+    const errorEl = document.getElementById('errorState');
+    loadingEl.style.display = 'block';
+
+    try {
+        const res = await fetch('/api/announcements', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) { window.location.href = 'login.html'; return; }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        emptyEl.style.display = data.announcements.length === 0 ? 'block' : 'none';
+        listEl.innerHTML = data.announcements.map((a) => `
+            <article class="announcement-card student-announcement-card">
+                <div class="announcement-card-meta">
+                    <span class="announcement-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l9 5V4l-9 5H5a2 2 0 0 0-2 2ZM7 15l2 6h4l-2.5-4.6"></path><path d="M18 9a4 4 0 0 1 0 6"></path></svg>School update</span>
+                    <time class="date" datetime="${escapeHtml(a.created_at)}">${new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+                </div>
+                <h2 class="title">${escapeHtml(a.title)}</h2>
+                <p class="body">${escapeHtml(a.content)}</p>
+            </article>
+        `).join('');
+    } catch (err) {
+        errorEl.style.display = 'block';
+    } finally {
+        loadingEl.style.display = 'none';
+    }
+}
+
+fetch('/api/notifications', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'announcement' })
+}).catch(() => {});
+loadAnnouncements();
+</script>
+</body>
+</html>
