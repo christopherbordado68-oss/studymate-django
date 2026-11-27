@@ -68,6 +68,12 @@ studymate-django/
 
    To match the old port: `python manage.py runserver 3000`
 
+6. **(Optional) Load demo data** for presenting the system:
+   ```bash
+   python manage.py seed_demo
+   ```
+   This creates a demo admin, two instructors, four students, two class sections, and sample assignments, announcements, and schedule items. All demo accounts share one password, saved in `demo-accounts.txt` (excluded from git). Running it again reuses the same records and password.
+
 ## Everything else
 
 Notes, Assignments, Announcements, Class Schedule, password reset (emails the link when SMTP is configured; in development, the reset link is also shown in the app and printed to the server terminal), search + pagination on the student list — all work identically to the Node version. See the endpoints in `portal/views.py` and `portal/urls.py` if you want to see exactly how each one is implemented.

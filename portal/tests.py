@@ -431,3 +431,26 @@ class AccessControlTests(StudyMateTestCase):
         response = APIClient().post('/api/register', {'email': 'sneaky@example.com', 'password': PASSWORD, 'role': 'admin'}, format='json')
         self.assertEqual(response.status_code, 201)
         self.assertEqual(User.objects.get(email='sneaky@example.com').role, 'student')
+
+
+class SeedDemoCommandTests(TestCase):
+    def test_seed_demo_is_repeatable_and_scopes_data_to_sections(self):
+        from io import StringIO
+        from django.core.management import call_command
+        with tempfile.TemporaryDirectory() as folder, override_settings(BASE_DIR=Path(folder)):
+            call_command('seed_demo', stdout=StringIO())
+            first_password_file = (Path(folder) / 'demo-accounts.txt').read_text(encoding='utf-8')
+            call_command('seed_demo', stdout=StringIO())
+            self.assertEqual((Path(folder) / 'demo-accounts.txt').read_text(encoding='utf-8'), first_password_file)
+
+        self.assertEqual(User.objects.filter(email__endswith='@studymate.test').count(), 7)
+        self.assertEqual(ClassSection.objects.count(), 2)
+        self.assertEqual(Assignment.objects.count(), 3)
+        self.assertEqual(ScheduleItem.objects.count(), 4)
+
+        ana = APIClient()
+        ana.force_authenticate(User.objects.get(student_id='TEST-S-0001'))
+        titles = {a['title'] for a in ana.get('/api/assignments').data['assignments']}
+        self.assertEqual(titles, {'Responsive Landing Page', 'Reflection: Forms and Validation'})
+        self.assertEqual(len(ana.get('/api/schedule').data['items']), 2)
+        self.assertEqual(ana.get('/api/notifications').data['unread_by_type'], {'announcement': 2, 'assignment': 2})

@@ -9,3 +9,6 @@ env/
 
 # User-uploaded files (runtime data, not source)
 media/
+
+# Demo account sign-in details written by "manage.py seed_demo"
+demo-accounts.txt
