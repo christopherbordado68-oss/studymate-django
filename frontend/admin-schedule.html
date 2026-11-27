@@ -21,6 +21,13 @@ form { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee;
     <div class="content">
         <form id="createForm">
             <div class="input-group">
+                <label for="sectionId">Class section</label>
+                <select id="sectionId" required>
+                    <option value="">Loading your sections...</option>
+                </select>
+                <small id="sectionHelp" style="display:block; margin-top:6px; color:#7a6f86; font-size:12px;">Only students on this section's roster will see the schedule item.</small>
+            </div>
+            <div class="input-group">
                 <label for="day">Day</label>
                 <select id="day" required>
                     <option value="">Select a day</option>
@@ -77,6 +84,36 @@ const listEl = document.getElementById('list');
 const loadingEl = document.getElementById('loadingState');
 const emptyEl = document.getElementById('emptyState');
 
+const sectionSelect = document.getElementById('sectionId');
+const sectionHelp = document.getElementById('sectionHelp');
+let sections = [];
+
+async function loadSections() {
+    try {
+        const res = await fetch('/api/instructor/classes', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error();
+        sections = (await res.json()).classes;
+    } catch (e) {
+        sectionSelect.innerHTML = '<option value="">Could not load your sections</option>';
+        return;
+    }
+    if (!sections.length) {
+        sectionSelect.innerHTML = '<option value="">No sections assigned to you yet</option>';
+        sectionHelp.textContent = 'Ask an administrator to assign you to a class section before adding schedule items.';
+        submitBtn.disabled = true;
+        return;
+    }
+    sectionSelect.innerHTML = '<option value="">Select a section</option>' + sections.map((section) =>
+        `<option value="${section.id}">${escapeHtml(section.course)} ${escapeHtml(section.section)} · ${escapeHtml(section.subject)}</option>`
+    ).join('');
+}
+
+sectionSelect.addEventListener('change', () => {
+    const chosen = sections.find((section) => String(section.id) === sectionSelect.value);
+    const subjectInput = document.getElementById('subject');
+    if (chosen && !subjectInput.value.trim()) subjectInput.value = chosen.subject;
+});
+
 function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str ?? '';
@@ -99,6 +136,7 @@ async function loadSchedule() {
                     </div>
                     <div class="schedule-details">
                         <div class="subject">${escapeHtml(item.subject)}</div>
+                        <div class="time" style="margin-top:2px;">${escapeHtml(item.section_label || 'All students (no section)')}</div>
                         <div class="time">
                             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
                             <span>${escapeHtml(item.start_time || 'Time not set')}${item.end_time ? ' – ' + escapeHtml(item.end_time) : ''}</span>
@@ -134,6 +172,7 @@ form.addEventListener('submit', async (e) => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({
+                sectionId: sectionSelect.value,
                 day: document.getElementById('day').value,
                 subject: document.getElementById('subject').value.trim(),
                 startTime: document.getElementById('startTime').value.trim(),
@@ -156,6 +195,7 @@ form.addEventListener('submit', async (e) => {
     }
 });
 
+loadSections();
 loadSchedule();
 </script>
 </body>

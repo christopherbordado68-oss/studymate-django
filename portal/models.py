@@ -151,6 +151,10 @@ class Notification(models.Model):
 
 class ScheduleItem(models.Model):
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, blank=True, null=True, related_name='schedule_items')
+    # Items without a section predate section targeting and stay visible to all students.
+    class_section = models.ForeignKey(
+        ClassSection, on_delete=models.CASCADE, blank=True, null=True, related_name='schedule_items',
+    )
     day = models.CharField(max_length=20)
     subject = models.CharField(max_length=255)
     start_time = models.CharField(max_length=30, blank=True, null=True)

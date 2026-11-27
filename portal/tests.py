@@ -85,6 +85,13 @@ class AuthenticationTests(StudyMateTestCase):
         self.assertEqual(client.post('/api/login', {'email': 'TEST-S-0042', 'password': 'wrong'}, format='json').status_code, 401)
         self.assertEqual(client.post('/api/login', {'email': '9999', 'password': PASSWORD}, format='json').status_code, 401)
 
+    def test_instructors_can_log_in_with_their_instructor_id(self):
+        self.instructor.instructor_id = 'T-100'
+        self.instructor.save()
+        response = APIClient().post('/api/login', {'email': 'T-100', 'password': PASSWORD}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['user']['role'], 'instructor')
+
     def test_login_rejects_missing_and_wrong_credentials_with_clear_messages(self):
         client = APIClient()
         missing = client.post('/api/login', {'email': '', 'password': ''}, format='json')
@@ -355,16 +362,24 @@ class AnnouncementScheduleNoteTests(StudyMateTestCase):
         student.post('/api/notifications', {'type': 'announcement'}, format='json')
         self.assertEqual(student.get('/api/notifications').data['unread_by_type']['announcement'], 0)
 
-    def test_schedule_items_are_validated_and_shown_to_students(self):
+    def test_schedule_items_are_validated_and_shown_only_to_the_section(self):
         instructor = self.client_for(self.instructor)
-        self.assertEqual(instructor.post('/api/schedule', {'day': 'Monday'}, format='json').status_code, 400)
-        created = instructor.post('/api/schedule', {
-            'day': 'Monday', 'subject': 'Web Systems 1', 'startTime': '08:00', 'endTime': '09:30',
-        }, format='json')
+        base = {'sectionId': self.section.id, 'day': 'Monday', 'subject': 'Web Systems 1', 'startTime': '08:00', 'endTime': '09:30'}
+        self.assertEqual(instructor.post('/api/schedule', {**base, 'subject': ''}, format='json').status_code, 400)
+        self.assertEqual(instructor.post('/api/schedule', {**base, 'day': 'Someday'}, format='json').status_code, 400)
+        self.assertEqual(instructor.post('/api/schedule', {**base, 'sectionId': None}, format='json').status_code, 400)
+        self.assertEqual(instructor.post('/api/schedule', {**base, 'sectionId': self.other_section.id}, format='json').status_code, 400)
+        self.assertFalse(ScheduleItem.objects.exists())
+
+        created = instructor.post('/api/schedule', base, format='json')
         self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.data['item']['day'], 'MONDAY')
+        ScheduleItem.objects.create(day='FRIDAY', subject='Assembly')  # legacy item without a section
+
         items = self.client_for(self.student).get('/api/schedule').data['items']
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]['subject'], 'Web Systems 1')
+        self.assertEqual(sorted(item['subject'] for item in items), ['Assembly', 'Web Systems 1'])
+        outsider_items = self.client_for(self.other_student).get('/api/schedule').data['items']
+        self.assertEqual([item['subject'] for item in outsider_items], ['Assembly'])
 
     def test_notes_are_private_to_their_owner(self):
         student = self.client_for(self.student)

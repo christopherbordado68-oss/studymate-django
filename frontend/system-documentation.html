@@ -72,12 +72,12 @@
         </section>
         <section class="doc-section" id="functionalities">
             <h2>System Functionalities</h2>
-            <div class="doc-function"><h3>1. Account access and profile</h3><p>Users sign in with their registered email and password; students can also sign in with their Student ID. Administrators manage student and instructor accounts, while users can view and update supported profile details. Password recovery uses email when the school configures SMTP; in development, the reset link is shown by the local system.</p></div>
+            <div class="doc-function"><h3>1. Account access and profile</h3><p>Users sign in with their registered email and password; students can also sign in with their Student ID, and instructors with their Instructor ID. Administrators manage student and instructor accounts, while users can view and update supported profile details. Password recovery uses email when the school configures SMTP; in development, the reset link is shown by the local system.</p></div>
             <div class="doc-function"><h3>2. Class section and roster management</h3><p>Administrators create sections with a department, course, section name, subject, academic year, instructor, and student roster. They can search, edit, and remove sections. Sections connected to assignments are protected from deletion so assignment access is not accidentally removed.</p></div>
             <div class="doc-function"><h3>3. Assignments and submissions</h3><p>Instructors create assignments for one or more sections assigned to them. Students enrolled in those sections can view the assignment and submit a written response or supported file. Instructors can review submissions and record a grade and feedback. Existing school-wide assignments remain visible to students.</p></div>
             <div class="doc-function"><h3>4. Announcements and notifications</h3><p>Instructors publish school announcements. Students can view announcements and see notification counts for new announcements and assignments targeted to their sections.</p></div>
-            <div class="doc-function"><h3>5. Class schedule</h3><p>Instructors add schedule items with a day, subject, and optional start and end times. Students can view the published class schedule.</p></div>
-            <div class="doc-function"><h3>6. Personal study notes</h3><p>Students create and keep personal notes in their account. Notes are private to the student account.</p></div>
+            <div class="doc-function"><h3>5. Class schedule</h3><p>Instructors add schedule items for one of their class sections, with a day, subject, and optional start and end times. Students see only the schedule items for sections they are enrolled in.</p></div>
+            <div class="doc-function"><h3>6. Personal study notes</h3><p>Students create, edit, search, and delete personal notes saved to their account, so the notes are available from any device. Notes are private to the student account.</p></div>
         </section>
         <section class="doc-section" id="scope">
             <h2>Scope and Limitations</h2>
@@ -86,7 +86,7 @@
             <h3>Limitations</h3>
             <ul>
                 <li>The system requires an internet connection and an available application server. It is a web application, not an offline or native mobile app.</li>
-                <li>Administrators maintain section rosters manually. Students receive section assignments only when their active account is included in the roster.</li>
+                <li>Administrators maintain section rosters manually. Students receive section assignments and schedule items only when their active account is included in the roster.</li>
                 <li>Password reset emails require SMTP configuration. Without it, the development setup displays the reset link locally.</li>
                 <li>The current system does not provide live video classes, chat, attendance tracking, automatic deadline reminders, or automatic import from an external student information system.</li>
             </ul>

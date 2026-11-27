@@ -130,6 +130,8 @@ def serialize_schedule_item(s):
         'id': s.id, 'day': s.day, 'subject': s.subject,
         'start_time': s.start_time, 'end_time': s.end_time,
         'color': s.color, 'created_at': s.created_at.isoformat(),
+        'section_id': s.class_section_id,
+        'section_label': str(s.class_section) if s.class_section_id else None,
     }
 
 
@@ -166,11 +168,13 @@ def login(request):
     if not email or not password:
         return Response({'error': 'Email and password are required'}, status=400)
 
-    # The login form accepts either an email address or a Student ID.
+    # The login forms accept an email address, a Student ID, or an Instructor ID.
     if '@' in email:
         user = User.objects.filter(email=email.lower()).first()
     else:
-        user = User.objects.filter(role='student', student_id=email).first()
+        user = User.objects.filter(
+            Q(role='student', student_id=email) | Q(role='instructor', instructor_id=email)
+        ).first()
     if user is None:
         return Response({'error': 'Invalid email or password'}, status=401)
 
@@ -948,22 +952,31 @@ def notifications(request):
 def schedule_list_create(request):
     if request.method == 'GET':
         if request.user.role == 'student':
-            items = ScheduleItem.objects.all()
+            items = ScheduleItem.objects.filter(
+                Q(class_section__isnull=True) | Q(class_section__students=request.user)
+            ).distinct()
         elif request.user.role == 'instructor':
             items = ScheduleItem.objects.filter(created_by=request.user)
         else:
             return Response({'error': 'Student or instructor access required'}, status=403)
+        items = items.select_related('class_section')
         return Response({'items': [serialize_schedule_item(s) for s in items]})
 
     if not IsInstructor().has_permission(request, None):
         return Response({'error': 'Instructor access required'}, status=403)
 
-    day = request.data.get('day')
-    subject = request.data.get('subject')
+    day = (request.data.get('day') or '').strip().upper()
+    subject = (request.data.get('subject') or '').strip()
     if not day or not subject:
         return Response({'error': 'Day and subject are required'}, status=400)
+    if day not in ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'):
+        return Response({'error': 'Choose a day from Monday to Sunday'}, status=400)
+    try:
+        section = ClassSection.objects.get(pk=int(request.data.get('sectionId')), instructor=request.user)
+    except (ClassSection.DoesNotExist, TypeError, ValueError):
+        return Response({'error': 'Choose one of your class sections for this schedule item'}, status=400)
     item = ScheduleItem.objects.create(
-        created_by=request.user,
+        created_by=request.user, class_section=section,
         day=day, subject=subject,
         start_time=request.data.get('startTime') or None,
         end_time=request.data.get('endTime') or None,
