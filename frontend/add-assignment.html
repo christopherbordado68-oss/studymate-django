@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Post Assignment</title>
 <link rel="stylesheet" href="css/portal.css">
-  <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/polish.css?v=section-assignment-1">
 </head>
 <body>
 <div class="phone-frame">
@@ -20,10 +20,12 @@
                 <label for="title">Title</label>
                 <input type="text" id="title" placeholder="e.g. Case Study #2" required>
             </div>
-            <div class="input-group">
-                <label for="courseTag">Course/Subject</label>
-                <input type="text" id="courseTag" placeholder="e.g. HCI 2">
-            </div>
+            <fieldset class="assignment-targets">
+                <legend>Send to class sections</legend>
+                <p class="assignment-targets-help">Only students enrolled in the selected sections will receive this assignment.</p>
+                <div id="classSections" class="assignment-section-list" aria-label="Your assigned class sections"></div>
+                <p id="classSectionsEmpty" class="assignment-targets-empty" hidden>No class sections are assigned to you yet. Ask an admin to add your teaching sections and student rosters.</p>
+            </fieldset>
             <div class="input-group">
                 <label for="dueDate">Due date &amp; time</label>
                 <input type="datetime-local" id="dueDate">
@@ -33,33 +35,68 @@
                 <textarea id="content" rows="6" placeholder="Assignment instructions..."></textarea>
             </div>
 
-            <p id="formMessage"></p>
-            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Post to Students</button>
+            <p id="formMessage" role="alert" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn" disabled>Post to selected sections</button>
         </form>
     </div>
 </div>
 
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-if (!token) {
-    window.location.href = 'admin-login.html';
-} else {
-    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
-        .then(async (res) => {
-            if (!res.ok) throw new Error();
-            const data = await res.json();
-            if (data.user.role !== 'instructor') window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
-        })
-        .catch(() => window.location.href = 'admin-login.html');
-}
-
 const form = document.getElementById('assignmentForm');
 const messageEl = document.getElementById('formMessage');
 const submitBtn = document.getElementById('submitBtn');
+const classSectionsEl = document.getElementById('classSections');
+const classSectionsEmptyEl = document.getElementById('classSectionsEmpty');
+
+function escapeHtml(value) {
+    const element = document.createElement('div');
+    element.textContent = value ?? '';
+    return element.innerHTML;
+}
+
+async function initialize() {
+    if (!token) { window.location.href = 'admin-login.html'; return; }
+    try {
+        const meResponse = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (!meResponse.ok) throw new Error();
+        const meData = await meResponse.json();
+        if (meData.user.role !== 'instructor') {
+            window.location.href = meData.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
+            return;
+        }
+        const response = await fetch('/api/instructor/classes', { headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) throw new Error('Could not load your class sections.');
+        const data = await response.json();
+        const classes = Array.isArray(data.classes) ? data.classes : [];
+        if (!classes.length) {
+            classSectionsEmptyEl.hidden = false;
+            return;
+        }
+        classSectionsEl.innerHTML = classes.map((item) => `
+            <label class="assignment-section-option">
+                <input type="checkbox" name="sectionIds" value="${item.id}">
+                <span><strong>${escapeHtml(item.course)} ${escapeHtml(item.section)} · ${escapeHtml(item.subject)}</strong>
+                    <small>${escapeHtml(item.department)}${item.academic_year ? ` · ${escapeHtml(item.academic_year)}` : ''} · ${item.student_count} students</small>
+                </span>
+            </label>`).join('');
+        submitBtn.disabled = false;
+    } catch (error) {
+        messageEl.textContent = error.message || 'Could not load your class sections.';
+        messageEl.style.display = 'block';
+    }
+}
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     messageEl.style.display = 'none';
+    const sectionIds = [...form.querySelectorAll('input[name="sectionIds"]:checked')].map((input) => Number(input.value));
+    if (!sectionIds.length) {
+        messageEl.textContent = 'Choose at least one class section.';
+        messageEl.style.color = '#b83c42';
+        messageEl.style.display = 'block';
+        return;
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Saving...';
 
@@ -69,7 +106,7 @@ form.addEventListener('submit', async (e) => {
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({
                 title: document.getElementById('title').value.trim(),
-                courseTag: document.getElementById('courseTag').value.trim(),
+                sectionIds,
                 dueDate: document.getElementById('dueDate').value
                     ? new Date(document.getElementById('dueDate').value).toISOString()
                     : '',
@@ -92,9 +129,11 @@ form.addEventListener('submit', async (e) => {
         messageEl.style.display = 'block';
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Post to Students';
+        submitBtn.textContent = 'Post to selected sections';
     }
 });
+
+initialize();
 </script>
 </body>
 </html>

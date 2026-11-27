@@ -50,7 +50,7 @@ body { background: #fbfbfb; }
 #emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
 #errorState { color: #dc2626; }
 </style>
-  <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/polish.css?v=class-sections-1">
 </head>
 <body class="assignment-page">
 <div class="phone-frame">
@@ -65,7 +65,10 @@ body { background: #fbfbfb; }
         </div>
         <div id="list"></div>
         <div id="loadingState">Loading assignments...</div>
-        <div id="emptyState">No assignments have been posted yet.</div>
+        <div id="emptyState" class="assignment-empty-state">
+            <strong>No assignments yet</strong>
+            <span>New classwork posted by your school will appear here.</span>
+        </div>
         <div id="errorState">Could not load assignments.</div>
     </div>
 </div>
@@ -78,6 +81,19 @@ function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str ?? '';
     return div.innerHTML;
+}
+
+function courseTag(course) {
+    return `<span class="tag tag-course">${escapeHtml(course)}</span>`;
+}
+
+function audienceTags(assignment) {
+    if (assignment.is_school_wide) return `<span class="tag tag-course">All students</span>${assignment.course_tag ? courseTag(assignment.course_tag) : ''}`;
+    const sections = Array.isArray(assignment.target_sections) ? assignment.target_sections : [];
+    if (sections.length) {
+        return sections.map((section) => `<span class="tag tag-course">${escapeHtml(section.label)}</span>`).join('');
+    }
+    return assignment.course_tag ? courseTag(assignment.course_tag) : '';
 }
 
 function dueTag(dueDate) {
@@ -188,14 +204,14 @@ async function loadAssignments() {
         if (!res.ok) throw new Error();
         const data = await res.json();
 
-        emptyEl.style.display = data.assignments.length === 0 ? 'block' : 'none';
+        emptyEl.style.display = data.assignments.length === 0 ? 'flex' : 'none';
         listEl.innerHTML = data.assignments.map((a) => `
             <article class="assignment-card" data-id="${a.id}">
                 <div>
                     <div class="title">${escapeHtml(a.title)}</div>
                     <div class="snippet">${escapeHtml(a.content)}</div>
                     <div class="meta">
-                        ${a.course_tag ? `<span class="tag tag-course">${escapeHtml(a.course_tag)}</span>` : ''}
+                        ${audienceTags(a)}
                         ${dueTag(a.due_date)}
                     </div>
                     ${submissionForm(a)}

@@ -8,6 +8,7 @@ import mimetypes
 from urllib.parse import urlencode
 
 from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import FileResponse
 from django.utils import timezone
@@ -17,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import User, Note, Assignment, AssignmentSubmission, Announcement, Notification, ScheduleItem
+from .models import User, Note, ClassSection, Assignment, AssignmentSubmission, Announcement, Notification, ScheduleItem
 from .permissions import IsAdmin, IsInstructor
 
 EMAIL_RE = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
@@ -71,10 +72,32 @@ def serialize_note(n):
     }
 
 
+def serialize_class_section(class_section):
+    students = list(class_section.students.all())
+    return {
+        'id': class_section.id,
+        'department': class_section.department,
+        'course': class_section.course,
+        'section': class_section.section,
+        'subject': class_section.subject,
+        'academic_year': class_section.academic_year,
+        'label': f'{class_section.course} {class_section.section} · {class_section.subject}',
+        'student_count': len(students),
+        'student_ids': [student.id for student in students],
+        'instructor': ({
+            'id': class_section.instructor_id,
+            'full_name': class_section.instructor.full_name,
+            'email': class_section.instructor.email,
+        } if class_section.instructor_id else None),
+    }
+
+
 def serialize_assignment(a):
     return {
         'id': a.id, 'title': a.title, 'content': a.content,
         'course_tag': a.course_tag, 'due_date': a.due_date,
+        'is_school_wide': a.is_school_wide,
+        'target_sections': [serialize_class_section(section) for section in a.target_sections.all()],
         'created_at': a.created_at.isoformat(),
     }
 
@@ -143,9 +166,12 @@ def login(request):
     if not email or not password:
         return Response({'error': 'Email and password are required'}, status=400)
 
-    try:
-        user = User.objects.get(email=email.lower())
-    except User.DoesNotExist:
+    # The login form accepts either an email address or a Student ID.
+    if '@' in email:
+        user = User.objects.filter(email=email.lower()).first()
+    else:
+        user = User.objects.filter(role='student', student_id=email).first()
+    if user is None:
         return Response({'error': 'Invalid email or password'}, status=401)
 
     if not user.check_password(password):
@@ -453,26 +479,34 @@ def student_detail(request, student_id):
         student.delete()  # CASCADE removes their notes/assignments too
         return Response({'message': 'Student account deleted'})
 
-    # PATCH
     data = request.data
-    fields = ['fullName', 'studentId', 'course', 'department', 'status']
-    updated_any = False
-
     if 'fullName' in data:
-        student.full_name = data['fullName']; updated_any = True
+        student.full_name = (data.get('fullName') or '').strip() or None
     if 'studentId' in data:
-        student.student_id = data['studentId']; updated_any = True
+        student_id_value = (data.get('studentId') or '').strip() or None
+        if student_id_value and User.objects.exclude(id=student.id).filter(student_id=student_id_value).exists():
+            return Response({'error': 'That Student ID is already in use'}, status=409)
+        student.student_id = student_id_value
+    if 'email' in data:
+        email = (data.get('email') or '').strip().lower()
+        if not is_valid_email(email):
+            return Response({'error': 'Enter a valid email address'}, status=400)
+        if User.objects.exclude(id=student.id).filter(email=email).exists():
+            return Response({'error': 'An account with that email already exists'}, status=409)
+        student.email = email
     if 'course' in data:
-        student.course = data['course']; updated_any = True
+        student.course = (data.get('course') or '').strip() or None
     if 'department' in data:
-        student.department = data['department']; updated_any = True
+        student.department = (data.get('department') or '').strip() or None
+    if data.get('password'):
+        password = data['password']
+        if len(password) < 8:
+            return Response({'error': 'Password must be at least 8 characters'}, status=400)
+        student.set_password(password)
     if 'status' in data:
         if data['status'] not in ('active', 'inactive'):
             return Response({'error': "Status must be 'active' or 'inactive'"}, status=400)
-        student.status = data['status']; updated_any = True
-
-    if not updated_any:
-        return Response({'error': 'No fields to update'}, status=400)
+        student.status = data['status']
 
     student.save()
     return Response({'student': serialize_student(student)})
@@ -511,6 +545,132 @@ def note_detail(request, note_id):
 
 # ---- Assignments ----
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsInstructor])
+def instructor_class_sections(request):
+    sections = ClassSection.objects.filter(instructor=request.user).select_related('instructor').prefetch_related('students')
+    return Response({'classes': [serialize_class_section(section) for section in sections]})
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated, IsAdmin])
+def admin_class_sections(request):
+    if request.method == 'GET':
+        sections = ClassSection.objects.select_related('instructor').prefetch_related('students')
+        instructors = User.objects.filter(role='instructor', status='active', is_active=True).order_by('full_name', 'email')
+        students = User.objects.filter(role='student', status='active', is_active=True).order_by('full_name', 'email')
+        return Response({
+            'classes': [serialize_class_section(section) for section in sections],
+            'instructors': [
+                {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'department': user.department}
+                for user in instructors
+            ],
+            'students': [
+                {
+                    'id': user.id, 'full_name': user.full_name, 'email': user.email,
+                    'student_id': user.student_id, 'course': user.course, 'department': user.department,
+                }
+                for user in students
+            ],
+        })
+
+    return _save_class_section(request, None)
+
+
+@api_view(['PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated, IsAdmin])
+def admin_class_section_detail(request, section_id):
+    try:
+        section = ClassSection.objects.get(pk=section_id)
+    except (ClassSection.DoesNotExist, ValueError):
+        return Response({'error': 'Class section not found'}, status=404)
+
+    if request.method == 'DELETE':
+        if section.assignments.exists():
+            return Response({
+                'error': 'This section has assignments linked to it. Keep the section so students can still access those assignments.'
+            }, status=409)
+        section.delete()
+        return Response({'message': 'Class section deleted'})
+
+    return _save_class_section(request, section)
+
+
+def _save_class_section(request, section):
+    data = request.data
+    current = section
+    values = {}
+    fields = {
+        'department': ('department', 150),
+        'course': ('course', 100),
+        'section': ('section', 80),
+        'subject': ('subject', 150),
+        'academicYear': ('academic_year', 20),
+    }
+    for input_name, (model_name, max_length) in fields.items():
+        if input_name not in data and current:
+            value = getattr(current, model_name)
+        else:
+            raw_value = data.get(input_name) or ''
+            if not isinstance(raw_value, str):
+                return Response({'error': f'{input_name} must be text'}, status=400)
+            value = raw_value.strip()
+        if model_name != 'academic_year' and not value:
+            return Response({'error': f'{input_name} is required'}, status=400)
+        if len(value) > max_length:
+            return Response({'error': f'{input_name} must be {max_length} characters or fewer'}, status=400)
+        values[model_name] = value
+
+    instructor_id = data.get('instructorId', current.instructor_id if current else None)
+    if instructor_id in ('', None):
+        instructor = None
+    else:
+        try:
+            instructor = User.objects.get(pk=int(instructor_id), role='instructor', status='active', is_active=True)
+        except (User.DoesNotExist, ValueError, TypeError):
+            return Response({'error': 'Choose an active instructor'}, status=400)
+
+    student_ids = data.get('studentIds', None if current else [])
+    students = None
+    if student_ids is not None:
+        if not isinstance(student_ids, list):
+            return Response({'error': 'Student roster must be a list'}, status=400)
+        try:
+            normalized_ids = {int(student_id) for student_id in student_ids}
+        except (ValueError, TypeError):
+            return Response({'error': 'The student roster contains an invalid account'}, status=400)
+        students = User.objects.filter(
+            id__in=normalized_ids, role='student', status='active', is_active=True,
+        )
+        if students.count() != len(normalized_ids):
+            return Response({'error': 'The roster can only include active student accounts'}, status=400)
+
+    duplicate = ClassSection.objects.filter(
+        academic_year=values['academic_year'], department=values['department'],
+        course=values['course'], section=values['section'], subject=values['subject'],
+    )
+    if current:
+        duplicate = duplicate.exclude(pk=current.pk)
+    if duplicate.exists():
+        return Response({'error': 'A section with this course, section, subject, and academic year already exists'}, status=409)
+
+    try:
+        with transaction.atomic():
+            if current is None:
+                current = ClassSection.objects.create(**values, instructor=instructor)
+            else:
+                for field, value in values.items():
+                    setattr(current, field, value)
+                current.instructor = instructor
+                current.save()
+            if students is not None:
+                current.students.set(students)
+    except IntegrityError:
+        return Response({'error': 'A matching class section already exists'}, status=409)
+
+    current = ClassSection.objects.select_related('instructor').prefetch_related('students').get(pk=current.pk)
+    return Response({'class': serialize_class_section(current)}, status=201 if request.method == 'POST' else 200)
+
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def assignments_list_create(request):
@@ -518,9 +678,11 @@ def assignments_list_create(request):
         # Official staff assignments are visible to students. Staff only see
         # assignments they own in their management view.
         if request.user.role == 'student':
-            items = Assignment.objects.filter(user__role__in=('admin', 'instructor'))
+            items = Assignment.objects.filter(user__role__in=('admin', 'instructor')).filter(
+                Q(is_school_wide=True) | Q(target_sections__students=request.user)
+            ).distinct().prefetch_related('target_sections', 'target_sections__students')
         elif request.user.role == 'instructor':
-            items = Assignment.objects.filter(user=request.user)
+            items = Assignment.objects.filter(user=request.user).prefetch_related('target_sections', 'target_sections__students')
         else:
             return Response({'error': 'Student or instructor access required'}, status=403)
         own_submissions = {
@@ -541,15 +703,34 @@ def assignments_list_create(request):
     title = request.data.get('title')
     if not title:
         return Response({'error': 'Title is required'}, status=400)
+    raw_section_ids = request.data.get('sectionIds')
+    if not isinstance(raw_section_ids, list) or not raw_section_ids:
+        return Response({'error': 'Choose at least one class section for this assignment.'}, status=400)
+    try:
+        section_ids = {int(section_id) for section_id in raw_section_ids}
+    except (TypeError, ValueError):
+        return Response({'error': 'One or more selected class sections are invalid.'}, status=400)
+    sections = list(ClassSection.objects.filter(id__in=section_ids, instructor=request.user))
+    if not section_ids or len(sections) != len(section_ids):
+        return Response({'error': 'Choose only class sections assigned to your account.'}, status=400)
+
+    subjects = {section.subject.strip() for section in sections if section.subject.strip()}
+    course_tag = next(iter(subjects)) if len(subjects) == 1 else ('Multiple subjects' if subjects else None)
+    if course_tag and len(course_tag) > 100:
+        course_tag = None
     assignment = Assignment.objects.create(
         user=request.user, title=title,
         content=request.data.get('content') or '',
-        course_tag=request.data.get('courseTag') or None,
+        course_tag=course_tag,
         due_date=request.data.get('dueDate') or None,
     )
+    assignment.target_sections.set(sections)
+    recipients = User.objects.filter(
+        role='student', status='active', class_sections__in=sections,
+    ).distinct()
     Notification.objects.bulk_create([
         Notification(user=student, notification_type='assignment', object_id=assignment.id, title=assignment.title)
-        for student in User.objects.filter(role='student', status='active')
+        for student in recipients
     ])
     return Response({'assignment': serialize_assignment(assignment)}, status=201)
 
@@ -571,7 +752,12 @@ def assignment_submission(request, assignment_id):
     if request.user.role != 'student':
         return Response({'error': 'Student access required'}, status=403)
     try:
-        assignment = Assignment.objects.get(id=assignment_id, user__role__in=('admin', 'instructor'))
+        assignment = Assignment.objects.filter(
+            id=assignment_id,
+            user__role__in=('admin', 'instructor'),
+        ).filter(
+            Q(is_school_wide=True) | Q(target_sections__students=request.user)
+        ).distinct().get()
     except (Assignment.DoesNotExist, ValueError):
         return Response({'error': 'Assignment not found'}, status=404)
 

@@ -1,79 +1,411 @@
+"""End-to-end API tests for Study Mate.
+
+The tests are grouped by the functional-system rubric: required features and
+workflows, data accuracy and persistence, input validation, access control,
+and reliability under repeated use.
+"""
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from .models import Assignment, AssignmentSubmission, User
+from .models import (
+    Announcement, Assignment, AssignmentSubmission, ClassSection, Note,
+    Notification, ScheduleItem, User,
+)
+
+PASSWORD = 'password123'
 
 
-class AssignmentSubmissionApiTests(TestCase):
+class StudyMateTestCase(TestCase):
     def setUp(self):
-        self.media_directory = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent.parent)
-        media_settings = override_settings(MEDIA_ROOT=self.media_directory.name)
+        media_directory = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent.parent)
+        media_settings = override_settings(MEDIA_ROOT=media_directory.name)
         media_settings.enable()
         self.addCleanup(media_settings.disable)
-        self.addCleanup(self.media_directory.cleanup)
-        self.admin = User.objects.create_user(email='admin@example.com', password='password123', role='admin')
-        self.student = User.objects.create_user(email='student@example.com', password='password123', role='student', full_name='Study Student')
-        self.other_student = User.objects.create_user(email='other@example.com', password='password123', role='student')
-        self.assignment = Assignment.objects.create(user=self.admin, title='Essay', content='Write a short essay.')
-        self.client = APIClient()
+        self.addCleanup(media_directory.cleanup)
 
-    def test_student_can_submit_and_update_a_written_response(self):
-        self.client.force_authenticate(self.student)
-        url = f'/api/assignments/{self.assignment.id}/submission'
-
-        first = self.client.post(url, {'response': 'My first answer'}, format='multipart')
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(first.data['submission']['response'], 'My first answer')
-
-        second = self.client.post(url, {'response': 'My updated answer'}, format='multipart')
-        self.assertEqual(second.status_code, 200)
-        self.assertEqual(AssignmentSubmission.objects.filter(assignment=self.assignment, student=self.student).count(), 1)
-        self.assertEqual(second.data['submission']['response'], 'My updated answer')
-
-    def test_student_can_submit_a_file_and_admin_can_review_and_download_it(self):
-        self.client.force_authenticate(self.student)
-        uploaded = SimpleUploadedFile('essay.pdf', b'%PDF-1.4 sample', content_type='application/pdf')
-        response = self.client.post(
-            f'/api/assignments/{self.assignment.id}/submission',
-            {'response': 'Please see the attached file.', 'file': uploaded},
-            format='multipart',
+        self.admin = User.objects.create_user(email='admin@example.com', password=PASSWORD, role='admin')
+        self.instructor = User.objects.create_user(
+            email='teacher@example.com', password=PASSWORD, role='instructor', full_name='Ina Teacher',
         )
+        self.other_instructor = User.objects.create_user(
+            email='teacher2@example.com', password=PASSWORD, role='instructor', full_name='Omar Teacher',
+        )
+        self.student = User.objects.create_user(
+            email='student@example.com', password=PASSWORD, role='student', full_name='Sam Student',
+        )
+        self.other_student = User.objects.create_user(
+            email='other@example.com', password=PASSWORD, role='student', full_name='Olive Other',
+        )
+        self.section = ClassSection.objects.create(
+            department='CCS', course='BSIT', section='2A', subject='Web Systems 1',
+            academic_year='2025-2026', instructor=self.instructor,
+        )
+        self.section.students.set([self.student])
+        self.other_section = ClassSection.objects.create(
+            department='CBA', course='BSBA', section='1B', subject='Accounting',
+            academic_year='2025-2026', instructor=self.other_instructor,
+        )
+        self.other_section.students.set([self.other_student])
+
+    def client_for(self, user):
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    def post_assignment(self, client=None, **overrides):
+        data = {'title': 'Essay', 'content': 'Write a short essay.', 'dueDate': '2026-06-01', 'sectionIds': [self.section.id]}
+        data.update(overrides)
+        return (client or self.client_for(self.instructor)).post('/api/assignments', data, format='json')
+
+
+class AuthenticationTests(StudyMateTestCase):
+    def test_login_returns_a_token_that_works_for_the_session(self):
+        client = APIClient()
+        response = client.post('/api/login', {'email': 'STUDENT@example.com ', 'password': PASSWORD}, format='json')
         self.assertEqual(response.status_code, 200)
-        submission_id = response.data['submission']['id']
+        self.assertEqual(response.data['user']['role'], 'student')
 
-        self.client.force_authenticate(self.admin)
-        reviewed = self.client.get(f'/api/assignments/{self.assignment.id}/submissions')
-        self.assertEqual(reviewed.status_code, 200)
-        self.assertEqual(reviewed.data['submissions'][0]['student']['name'], 'Study Student')
-        self.assertEqual(reviewed.data['submissions'][0]['file_name'], 'essay.pdf')
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['token']}")
+        me = client.get('/api/me')
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.data['user']['email'], 'student@example.com')
 
-        download = self.client.get(f'/api/submissions/{submission_id}/file')
-        self.assertEqual(download.status_code, 200)
-        self.assertEqual(b''.join(download.streaming_content), b'%PDF-1.4 sample')
+    def test_students_can_log_in_with_their_student_id(self):
+        self.student.student_id = 'TEST-S-0042'
+        self.student.save()
+        client = APIClient()
+        response = client.post('/api/login', {'email': 'TEST-S-0042', 'password': PASSWORD}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['user']['email'], 'student@example.com')
+        self.assertEqual(client.post('/api/login', {'email': 'TEST-S-0042', 'password': 'wrong'}, format='json').status_code, 401)
+        self.assertEqual(client.post('/api/login', {'email': '9999', 'password': PASSWORD}, format='json').status_code, 401)
 
-    def test_students_cannot_review_or_download_another_students_submission(self):
-        self.client.force_authenticate(self.student)
-        uploaded = SimpleUploadedFile('essay.pdf', b'%PDF-1.4 sample', content_type='application/pdf')
-        response = self.client.post(
-            f'/api/assignments/{self.assignment.id}/submission',
-            {'file': uploaded},
-            format='multipart',
-        )
-        submission_id = response.data['submission']['id']
+    def test_login_rejects_missing_and_wrong_credentials_with_clear_messages(self):
+        client = APIClient()
+        missing = client.post('/api/login', {'email': '', 'password': ''}, format='json')
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn('required', missing.data['error'])
 
-        self.client.force_authenticate(self.other_student)
-        self.assertEqual(self.client.get(f'/api/assignments/{self.assignment.id}/submissions').status_code, 403)
-        self.assertEqual(self.client.get(f'/api/submissions/{submission_id}/file').status_code, 404)
+        wrong = client.post('/api/login', {'email': 'student@example.com', 'password': 'nope'}, format='json')
+        self.assertEqual(wrong.status_code, 401)
+        self.assertEqual(wrong.data['error'], 'Invalid email or password')
 
-    def test_empty_and_unsupported_submissions_are_rejected(self):
-        self.client.force_authenticate(self.student)
-        url = f'/api/assignments/{self.assignment.id}/submission'
-        self.assertEqual(self.client.post(url, {}, format='multipart').status_code, 400)
+    def test_inactive_accounts_cannot_log_in_and_existing_tokens_stop_working(self):
+        client = APIClient()
+        token = client.post('/api/login', {'email': 'student@example.com', 'password': PASSWORD}, format='json').data['token']
 
-        unsupported = SimpleUploadedFile('script.exe', b'not allowed')
-        invalid = self.client.post(url, {'file': unsupported}, format='multipart')
-        self.assertEqual(invalid.status_code, 400)
+        self.client_for(self.admin).patch(f'/api/students/{self.student.id}', {'status': 'inactive'}, format='json')
+
+        blocked = client.post('/api/login', {'email': 'student@example.com', 'password': PASSWORD}, format='json')
+        self.assertEqual(blocked.status_code, 403)
+        self.assertIn('inactive', blocked.data['error'])
+
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(client.get('/api/me').status_code, 401)
+
+    @override_settings(DEBUG=True, SMTP_HOST='')
+    def test_password_reset_workflow_changes_the_password_once(self):
+        client = APIClient()
+        requested = client.post('/api/forgot-password', {'email': 'student@example.com'}, format='json')
+        self.assertEqual(requested.status_code, 200)
+        token = parse_qs(urlparse(requested.data['resetUrl']).query)['token'][0]
+
+        short = client.post('/api/reset-password', {'email': 'student@example.com', 'token': token, 'newPassword': 'short'}, format='json')
+        self.assertEqual(short.status_code, 400)
+
+        reset = client.post('/api/reset-password', {'email': 'student@example.com', 'token': token, 'newPassword': 'brandnew123'}, format='json')
+        self.assertEqual(reset.status_code, 200)
+        self.assertEqual(client.post('/api/login', {'email': 'student@example.com', 'password': 'brandnew123'}, format='json').status_code, 200)
+
+        reused = client.post('/api/reset-password', {'email': 'student@example.com', 'token': token, 'newPassword': 'another123'}, format='json')
+        self.assertEqual(reused.status_code, 400)
+
+    def test_profile_update_rejects_an_email_already_in_use(self):
+        client = self.client_for(self.student)
+        self.assertEqual(client.patch('/api/me', {'email': 'other@example.com'}, format='json').status_code, 409)
+        self.assertEqual(client.patch('/api/me', {'email': 'not-an-email'}, format='json').status_code, 400)
+
+        updated = client.patch('/api/me', {'fullName': ' Samantha Student '}, format='json')
+        self.assertEqual(updated.status_code, 200)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.full_name, 'Samantha Student')
+
+
+class AccountManagementTests(StudyMateTestCase):
+    def test_admin_creates_searches_edits_and_deletes_students(self):
+        client = self.client_for(self.admin)
+        created = client.post('/api/students', {
+            'fullName': 'New Student', 'studentId': 'TEST-S-0001', 'email': 'new@example.com',
+            'password': PASSWORD, 'course': 'BSIT', 'department': 'CCS',
+        }, format='json')
+        self.assertEqual(created.status_code, 201)
+        student_id = created.data['student']['id']
+
+        found = client.get('/api/students', {'q': 'TEST-S-0001'})
+        self.assertEqual(found.data['total'], 1)
+        self.assertEqual(found.data['students'][0]['email'], 'new@example.com')
+
+        edited = client.patch(f'/api/students/{student_id}', {'course': 'BSCS'}, format='json')
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(User.objects.get(id=student_id).course, 'BSCS')
+
+        self.assertEqual(client.delete(f'/api/students/{student_id}').status_code, 200)
+        self.assertFalse(User.objects.filter(id=student_id).exists())
+
+    def test_student_creation_validates_input_and_duplicates(self):
+        client = self.client_for(self.admin)
+        base = {'fullName': 'A', 'email': 'a@example.com', 'password': PASSWORD, 'studentId': 'S-1'}
+        self.assertEqual(client.post('/api/students', {**base, 'fullName': ''}, format='json').status_code, 400)
+        self.assertEqual(client.post('/api/students', {**base, 'email': 'bad'}, format='json').status_code, 400)
+        self.assertEqual(client.post('/api/students', {**base, 'password': '1234567'}, format='json').status_code, 400)
+        self.assertEqual(client.post('/api/students', base, format='json').status_code, 201)
+        self.assertEqual(client.post('/api/students', base, format='json').status_code, 409)
+        self.assertEqual(client.post('/api/students', {**base, 'email': 'b@example.com'}, format='json').status_code, 409)
+        self.assertEqual(User.objects.filter(email='a@example.com').count(), 1)
+
+    def test_admin_manages_instructor_accounts(self):
+        client = self.client_for(self.admin)
+        created = client.post('/api/instructors', {
+            'fullName': 'Ian Structor', 'instructorId': 'T-9', 'email': 'ian@example.com', 'password': PASSWORD,
+        }, format='json')
+        self.assertEqual(created.status_code, 201)
+        instructor_id = created.data['instructor']['id']
+        self.assertEqual(client.post('/api/instructors', {
+            'fullName': 'Dup', 'instructorId': 'T-9', 'email': 'dup@example.com', 'password': PASSWORD,
+        }, format='json').status_code, 409)
+        self.assertEqual(client.patch(f'/api/instructors/{instructor_id}', {'status': 'archived'}, format='json').status_code, 400)
+        self.assertEqual(client.patch(f'/api/instructors/{instructor_id}', {'status': 'inactive'}, format='json').status_code, 200)
+        self.assertEqual(client.delete(f'/api/instructors/{instructor_id}').status_code, 200)
+
+
+class ClassSectionTests(StudyMateTestCase):
+    def section_payload(self, **overrides):
+        data = {
+            'department': 'CCS', 'course': 'BSIT', 'section': '3C', 'subject': 'Databases',
+            'academicYear': '2025-2026', 'instructorId': self.instructor.id, 'studentIds': [self.student.id],
+        }
+        data.update(overrides)
+        return data
+
+    def test_admin_creates_and_edits_a_section_roster(self):
+        client = self.client_for(self.admin)
+        created = client.post('/api/class-sections', self.section_payload(), format='json')
+        self.assertEqual(created.status_code, 201)
+        section = ClassSection.objects.get(id=created.data['class']['id'])
+        self.assertEqual(list(section.students.all()), [self.student])
+
+        edited = client.patch(f'/api/class-sections/{section.id}', {'studentIds': [self.student.id, self.other_student.id]}, format='json')
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(section.students.count(), 2)
+        self.assertEqual(section.subject, 'Databases')
+
+    def test_section_validation_messages(self):
+        client = self.client_for(self.admin)
+        missing = client.post('/api/class-sections', self.section_payload(subject=''), format='json')
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn('subject', missing.data['error'])
+
+        wrong_instructor = client.post('/api/class-sections', self.section_payload(instructorId=self.student.id), format='json')
+        self.assertEqual(wrong_instructor.status_code, 400)
+
+        self.other_student.status = 'inactive'
+        self.other_student.save()
+        inactive = client.post('/api/class-sections', self.section_payload(studentIds=[self.other_student.id]), format='json')
+        self.assertEqual(inactive.status_code, 400)
+
+        self.assertEqual(client.post('/api/class-sections', self.section_payload(), format='json').status_code, 201)
+        self.assertEqual(client.post('/api/class-sections', self.section_payload(), format='json').status_code, 409)
+        self.assertEqual(ClassSection.objects.filter(section='3C').count(), 1)
+
+    def test_sections_with_assignments_cannot_be_deleted(self):
+        self.post_assignment()
+        client = self.client_for(self.admin)
+        self.assertEqual(client.delete(f'/api/class-sections/{self.section.id}').status_code, 409)
+        self.assertTrue(ClassSection.objects.filter(id=self.section.id).exists())
+        self.assertEqual(client.delete(f'/api/class-sections/{self.other_section.id}').status_code, 200)
+
+
+class AssignmentWorkflowTests(StudyMateTestCase):
+    def test_instructor_only_sees_and_targets_their_own_sections(self):
+        client = self.client_for(self.instructor)
+        classes = client.get('/api/instructor/classes').data['classes']
+        self.assertEqual([item['id'] for item in classes], [self.section.id])
+
+        foreign = self.post_assignment(sectionIds=[self.other_section.id])
+        self.assertEqual(foreign.status_code, 400)
+        none = self.post_assignment(sectionIds=[])
+        self.assertEqual(none.status_code, 400)
+        no_title = self.post_assignment(title='')
+        self.assertEqual(no_title.status_code, 400)
+        self.assertFalse(Assignment.objects.exists())
+
+    def test_full_assignment_workflow_from_posting_to_grading(self):
+        posted = self.post_assignment()
+        self.assertEqual(posted.status_code, 201)
+        assignment_id = posted.data['assignment']['id']
+
+        # Only the enrolled student is notified and can see the assignment.
+        self.assertTrue(Notification.objects.filter(user=self.student, notification_type='assignment').exists())
+        self.assertFalse(Notification.objects.filter(user=self.other_student).exists())
+        student = self.client_for(self.student)
+        outsider = self.client_for(self.other_student)
+        self.assertEqual([a['id'] for a in student.get('/api/assignments').data['assignments']], [assignment_id])
+        self.assertEqual(outsider.get('/api/assignments').data['assignments'], [])
+        self.assertEqual(outsider.post(f'/api/assignments/{assignment_id}/submission', {'response': 'x'}, format='multipart').status_code, 404)
+
+        submitted = student.post(f'/api/assignments/{assignment_id}/submission', {'response': 'My answer'}, format='multipart')
+        self.assertEqual(submitted.status_code, 200)
+        submission_id = submitted.data['submission']['id']
+
+        instructor = self.client_for(self.instructor)
+        listed = instructor.get(f'/api/assignments/{assignment_id}/submissions')
+        self.assertEqual(len(listed.data['submissions']), 1)
+
+        graded = instructor.patch(f'/api/submissions/{submission_id}/review', {'grade': '95.5', 'feedback': 'Great work'}, format='json')
+        self.assertEqual(graded.status_code, 200)
+
+        mine = student.get('/api/assignments').data['assignments'][0]['submission']
+        self.assertEqual(float(mine['grade']), 95.5)
+        self.assertEqual(mine['feedback'], 'Great work')
+
+    def test_grade_validation_rejects_out_of_range_values(self):
+        assignment_id = self.post_assignment().data['assignment']['id']
+        submission_id = self.client_for(self.student).post(
+            f'/api/assignments/{assignment_id}/submission', {'response': 'Answer'}, format='multipart',
+        ).data['submission']['id']
+        instructor = self.client_for(self.instructor)
+        url = f'/api/submissions/{submission_id}/review'
+        for grade in ('', 'abc', '-1', '100.01', '90.123', 'NaN'):
+            response = instructor.patch(url, {'grade': grade}, format='json')
+            self.assertEqual(response.status_code, 400, grade)
+            self.assertTrue(response.data['error'])
+        for grade in ('0', '100'):
+            self.assertEqual(instructor.patch(url, {'grade': grade}, format='json').status_code, 200, grade)
+        self.assertEqual(self.client_for(self.other_instructor).patch(url, {'grade': '50'}, format='json').status_code, 404)
+
+    def test_resubmitting_updates_one_record_and_clears_the_old_grade(self):
+        assignment_id = self.post_assignment().data['assignment']['id']
+        student = self.client_for(self.student)
+        url = f'/api/assignments/{assignment_id}/submission'
+        submission_id = student.post(url, {'response': 'First'}, format='multipart').data['submission']['id']
+        self.client_for(self.instructor).patch(f'/api/submissions/{submission_id}/review', {'grade': '80'}, format='json')
+
+        for _ in range(3):
+            response = student.post(url, {'response': 'Revised'}, format='multipart')
+            self.assertEqual(response.status_code, 200)
+
+        submissions = AssignmentSubmission.objects.filter(assignment_id=assignment_id, student=self.student)
+        self.assertEqual(submissions.count(), 1)
+        self.assertEqual(submissions.get().response, 'Revised')
+        self.assertIsNone(submissions.get().grade)
+
+    def test_file_submissions_are_validated_and_only_visible_to_owner_and_instructor(self):
+        assignment_id = self.post_assignment().data['assignment']['id']
+        student = self.client_for(self.student)
+        url = f'/api/assignments/{assignment_id}/submission'
+
+        self.assertEqual(student.post(url, {}, format='multipart').status_code, 400)
+        bad = SimpleUploadedFile('script.exe', b'MZ', content_type='application/octet-stream')
+        rejected = student.post(url, {'file': bad}, format='multipart')
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn('PDF', rejected.data['error'])
+
+        good = SimpleUploadedFile('essay.pdf', b'%PDF-1.4 sample', content_type='application/pdf')
+        submission_id = student.post(url, {'file': good}, format='multipart').data['submission']['id']
+        file_url = f'/api/submissions/{submission_id}/file'
+        for allowed in (student, self.client_for(self.instructor)):
+            download = allowed.get(file_url)
+            self.assertEqual(download.status_code, 200)
+            self.assertEqual(b''.join(download.streaming_content), b'%PDF-1.4 sample')
+            download.close()
+        self.assertEqual(self.client_for(self.other_student).get(file_url).status_code, 404)
+        self.assertEqual(self.client_for(self.other_instructor).get(file_url).status_code, 404)
+
+    def test_school_wide_assignments_remain_visible_to_every_student(self):
+        Assignment.objects.create(user=self.admin, title='Orientation', is_school_wide=True)
+        for user in (self.student, self.other_student):
+            titles = [a['title'] for a in self.client_for(user).get('/api/assignments').data['assignments']]
+            self.assertIn('Orientation', titles)
+
+    def test_instructor_can_delete_only_their_own_assignment(self):
+        assignment_id = self.post_assignment().data['assignment']['id']
+        self.assertEqual(self.client_for(self.other_instructor).delete(f'/api/assignments/{assignment_id}').status_code, 404)
+        self.assertEqual(self.client_for(self.instructor).delete(f'/api/assignments/{assignment_id}').status_code, 200)
+        self.assertFalse(Assignment.objects.filter(id=assignment_id).exists())
+
+
+class AnnouncementScheduleNoteTests(StudyMateTestCase):
+    def test_announcements_notify_active_students_and_can_be_marked_read(self):
+        instructor = self.client_for(self.instructor)
+        self.assertEqual(instructor.post('/api/announcements', {'title': ''}, format='json').status_code, 400)
+        posted = instructor.post('/api/announcements', {'title': 'Exam week', 'content': 'Bring IDs'}, format='json')
+        self.assertEqual(posted.status_code, 201)
+
+        student = self.client_for(self.student)
+        self.assertEqual(student.get('/api/announcements').data['announcements'][0]['title'], 'Exam week')
+        counts = student.get('/api/notifications').data
+        self.assertEqual(counts['unread_by_type']['announcement'], 1)
+
+        self.assertEqual(student.post('/api/notifications', {'type': 'bogus'}, format='json').status_code, 400)
+        student.post('/api/notifications', {'type': 'announcement'}, format='json')
+        self.assertEqual(student.get('/api/notifications').data['unread_by_type']['announcement'], 0)
+
+    def test_schedule_items_are_validated_and_shown_to_students(self):
+        instructor = self.client_for(self.instructor)
+        self.assertEqual(instructor.post('/api/schedule', {'day': 'Monday'}, format='json').status_code, 400)
+        created = instructor.post('/api/schedule', {
+            'day': 'Monday', 'subject': 'Web Systems 1', 'startTime': '08:00', 'endTime': '09:30',
+        }, format='json')
+        self.assertEqual(created.status_code, 201)
+        items = self.client_for(self.student).get('/api/schedule').data['items']
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['subject'], 'Web Systems 1')
+
+    def test_notes_are_private_to_their_owner(self):
+        student = self.client_for(self.student)
+        self.assertEqual(student.post('/api/notes', {'title': ''}, format='json').status_code, 400)
+        note_id = student.post('/api/notes', {'title': 'Chapter 1', 'content': 'Summary'}, format='json').data['note']['id']
+
+        outsider = self.client_for(self.other_student)
+        self.assertEqual(outsider.get('/api/notes').data['notes'], [])
+        self.assertEqual(outsider.delete(f'/api/notes/{note_id}').status_code, 404)
+        self.assertTrue(Note.objects.filter(id=note_id).exists())
+
+        self.assertEqual(student.delete(f'/api/notes/{note_id}').status_code, 200)
+
+
+class AccessControlTests(StudyMateTestCase):
+    def test_anonymous_requests_are_rejected(self):
+        client = APIClient()
+        for url in ('/api/me', '/api/assignments', '/api/notes', '/api/students', '/api/class-sections'):
+            self.assertEqual(client.get(url).status_code, 401, url)
+
+    def test_students_cannot_use_staff_or_admin_endpoints(self):
+        student = self.client_for(self.student)
+        self.assertEqual(student.get('/api/students').status_code, 403)
+        self.assertEqual(student.get('/api/instructors').status_code, 403)
+        self.assertEqual(student.get('/api/class-sections').status_code, 403)
+        self.assertEqual(student.get('/api/instructor/classes').status_code, 403)
+        self.assertEqual(self.post_assignment(client=student).status_code, 403)
+        self.assertEqual(student.post('/api/announcements', {'title': 'x'}, format='json').status_code, 403)
+        self.assertEqual(student.post('/api/schedule', {'day': 'Mon', 'subject': 'x'}, format='json').status_code, 403)
+        self.assertEqual(student.patch(f'/api/students/{self.other_student.id}', {'status': 'inactive'}, format='json').status_code, 403)
+        self.assertFalse(Announcement.objects.exists())
+        self.assertFalse(ScheduleItem.objects.exists())
+
+    def test_instructors_cannot_manage_accounts_or_sections(self):
+        instructor = self.client_for(self.instructor)
+        self.assertEqual(instructor.get('/api/students').status_code, 403)
+        self.assertEqual(instructor.post('/api/class-sections', {}, format='json').status_code, 403)
+        self.assertEqual(instructor.delete(f'/api/students/{self.student.id}').status_code, 403)
+        self.assertEqual(instructor.post(f'/api/assignments/1/submission', {'response': 'x'}, format='multipart').status_code, 403)
+
+    def test_registration_cannot_create_staff_accounts(self):
+        response = APIClient().post('/api/register', {'email': 'sneaky@example.com', 'password': PASSWORD, 'role': 'admin'}, format='json')
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(User.objects.get(email='sneaky@example.com').role, 'student')

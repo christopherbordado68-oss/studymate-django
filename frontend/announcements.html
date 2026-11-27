@@ -1,90 +1,167 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#684093">
 <title>Study Mate - Announcements</title>
-<link rel="stylesheet" href="css/portal.css">
-<style>
-body { background: #fbfbfb; }
-.top-bar { justify-content: center; gap: 10px; position: relative; }
-.top-bar svg { width: 24px; height: 24px; stroke: white; }
-.content { background: #fbfbfb; }
-.announcement-card {
-    background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--purple-mid);
-}
-.announcement-card .title { font-weight: 800; font-size: 15px; color: #111; margin-bottom: 6px; }
-.announcement-card .body { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 8px; }
-.announcement-card .date { font-size: 11px; color: #aaa; font-weight: 700; }
-#emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
-#errorState { color: #dc2626; }
-</style>
-  <link rel="stylesheet" href="css/polish.css">
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="stylesheet" href="css/polish.css?v=announcements-responsive-3">
 </head>
-<body>
-<div class="phone-frame">
-    <div class="top-bar">
-        <a href="student-dashboard.html" class="back-link" style="position:absolute; left:20px;">&larr;</a>
-        <h1>Announcements</h1>
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"></path><path d="M11 14v5a2 2 0 0 0 4 0v-2"></path></svg>
+<body class="announcement-page">
+<div class="announcement-screen">
+<header class="announcement-header">
+    <div class="announcement-header-inner">
+        <a href="student-dashboard.html" class="announcement-back" aria-label="Back to dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+        </a>
+        <div class="announcement-heading">
+            <svg class="announcement-header-icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M5 20v8h7l20 10V10L12 20H5Z"></path>
+                <path d="m12 28 4 12h8l-6-9M37 18a9 9 0 0 1 0 12M40 12a17 17 0 0 1 0 24"></path>
+            </svg>
+            <h1>Announcements</h1>
+        </div>
     </div>
-    <div class="content">
-        <div id="list"></div>
-        <div id="loadingState">Loading announcements...</div>
-        <div id="emptyState">No announcements yet.</div>
-        <div id="errorState">Could not load announcements.</div>
-    </div>
+</header>
+<main class="announcement-content">
+    <label class="announcement-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <input id="searchInput" type="search" placeholder="Search announcements..." aria-label="Search announcements">
+        <button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button>
+    </label>
+    <section aria-labelledby="sectionTitle">
+        <div class="announcement-section-heading">
+            <h2 id="sectionTitle">School announcements</h2>
+            <span id="announcementCount" class="announcement-count" aria-live="polite"></span>
+        </div>
+        <div id="list" class="announcement-list" aria-live="polite"></div>
+        <div id="loadingState" class="announcement-state" role="status">Loading announcements...</div>
+        <div id="emptyState" class="announcement-state" hidden>No announcements yet.</div>
+        <div id="searchEmptyState" class="announcement-state" hidden>No announcements match your search.</div>
+        <div id="errorState" class="announcement-state announcement-error" role="alert" hidden>
+            <p>Could not load announcements. Check your connection and try again.</p>
+            <button id="retryButton" type="button">Try again</button>
+        </div>
+    </section>
+</main>
 </div>
 
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-if (!token) window.location.href = 'login.html';
+const iconAssets = {
+    announcement: 'figma-assets/icons/announcement.svg',
+    calendar: 'figma-assets/icons/calendar.svg',
+    notes: 'figma-assets/icons/notes.svg'
+};
+let announcements = [];
 
-function escapeHtml(str) {
+function escapeHtml(value) {
     const div = document.createElement('div');
-    div.textContent = str ?? '';
+    div.textContent = value ?? '';
     return div.innerHTML;
 }
 
-async function loadAnnouncements() {
+function iconFor(announcement) {
+    const text = `${announcement.title || ''} ${announcement.content || ''}`.toLowerCase();
+    if (/\b(suspend|suspension|cancel|cancellation|holiday|class schedule)\b/.test(text)) return 'calendar';
+    if (/\b(submit|submission|requirement|due|deadline|assignment|project)\b/.test(text)) return 'notes';
+    return 'announcement';
+}
+
+function formatDate(value) {
+    const date = new Date(value);
+    if (!value || Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+}
+
+function renderAnnouncements() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const visibleAnnouncements = announcements.filter((item) =>
+        `${item.title || ''} ${item.content || ''}`.toLowerCase().includes(query)
+    );
     const listEl = document.getElementById('list');
-    const loadingEl = document.getElementById('loadingState');
     const emptyEl = document.getElementById('emptyState');
+    const searchEmptyEl = document.getElementById('searchEmptyState');
+    const countEl = document.getElementById('announcementCount');
+
+    listEl.innerHTML = visibleAnnouncements.map((announcement) => {
+        const icon = iconFor(announcement);
+        const date = formatDate(announcement.created_at);
+        return `
+            <article class="announcement-card">
+                <span class="announcement-icon-badge" aria-hidden="true">
+                    <img src="${iconAssets[icon]}" alt="">
+                </span>
+                <div class="announcement-copy">
+                    <div class="announcement-card-heading">
+                        <h3 class="announcement-title">${escapeHtml(announcement.title || 'Announcement')}</h3>
+                        ${date ? `<time class="announcement-date" datetime="${escapeHtml(announcement.created_at)}">${escapeHtml(date)}</time>` : ''}
+                    </div>
+                    <p class="announcement-body">${escapeHtml(announcement.content || '')}</p>
+                </div>
+            </article>`;
+    }).join('');
+
+    emptyEl.hidden = announcements.length !== 0;
+    searchEmptyEl.hidden = announcements.length === 0 || visibleAnnouncements.length !== 0;
+    countEl.textContent = query ? `${visibleAnnouncements.length} of ${announcements.length}` : `${announcements.length}`;
+}
+
+async function loadAnnouncements() {
+    const loadingEl = document.getElementById('loadingState');
     const errorEl = document.getElementById('errorState');
-    loadingEl.style.display = 'block';
+    const emptyEl = document.getElementById('emptyState');
+    const searchEmptyEl = document.getElementById('searchEmptyState');
+    loadingEl.hidden = false;
+    errorEl.hidden = true;
+    emptyEl.hidden = true;
+    searchEmptyEl.hidden = true;
 
     try {
-        const res = await fetch('/api/announcements', { headers: { Authorization: `Bearer ${token}` } });
-        if (res.status === 401) { window.location.href = 'login.html'; return; }
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-
-        emptyEl.style.display = data.announcements.length === 0 ? 'block' : 'none';
-        listEl.innerHTML = data.announcements.map((a) => `
-            <article class="announcement-card student-announcement-card">
-                <div class="announcement-card-meta">
-                    <span class="announcement-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l9 5V4l-9 5H5a2 2 0 0 0-2 2ZM7 15l2 6h4l-2.5-4.6"></path><path d="M18 9a4 4 0 0 1 0 6"></path></svg>School update</span>
-                    <time class="date" datetime="${escapeHtml(a.created_at)}">${new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
-                </div>
-                <h2 class="title">${escapeHtml(a.title)}</h2>
-                <p class="body">${escapeHtml(a.content)}</p>
-            </article>
-        `).join('');
-    } catch (err) {
-        errorEl.style.display = 'block';
+        const response = await fetch('/api/announcements', {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store'
+        });
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = 'login.html';
+            return;
+        }
+        if (!response.ok) throw new Error('Could not load announcements.');
+        const data = await response.json();
+        announcements = Array.isArray(data.announcements) ? data.announcements : [];
+        renderAnnouncements();
+    } catch (_) {
+        errorEl.hidden = false;
     } finally {
-        loadingEl.style.display = 'none';
+        loadingEl.hidden = true;
     }
 }
 
-fetch('/api/notifications', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'announcement' })
-}).catch(() => {});
-loadAnnouncements();
+const searchInput = document.getElementById('searchInput');
+const clearSearch = document.getElementById('clearSearch');
+searchInput.addEventListener('input', () => {
+    clearSearch.hidden = searchInput.value.length === 0;
+    renderAnnouncements();
+});
+clearSearch.addEventListener('click', () => {
+    searchInput.value = '';
+    clearSearch.hidden = true;
+    renderAnnouncements();
+    searchInput.focus();
+});
+document.getElementById('retryButton').addEventListener('click', loadAnnouncements);
+
+if (!token) {
+    window.location.href = 'login.html';
+} else {
+    fetch('/api/notifications', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'announcement' })
+    }).catch(() => {});
+    loadAnnouncements();
+}
 </script>
 </body>
 </html>

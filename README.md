@@ -72,13 +72,21 @@ studymate-django/
 
 Notes, Assignments, Announcements, Class Schedule, password reset (emails the link when SMTP is configured; in development, the reset link is also shown in the app and printed to the server terminal), search + pagination on the student list — all work identically to the Node version. See the endpoints in `portal/views.py` and `portal/urls.py` if you want to see exactly how each one is implemented.
 
+### In-system documentation
+
+Students, instructors, and administrators can open **System documentation** from their dashboard footer. It describes the implemented features, expected results, project scope, and known limitations.
+
+### Assignment class sections
+
+Assignments posted by instructors are sent only to students enrolled in the selected class sections. Admins create and manage sections from **Manage class sections** on the Study Mate admin dashboard. Each section can have a department, program/course, section, subject, academic year, instructor, and student roster. Instructors can select one or more sections assigned to them. Existing assignments are preserved as school-wide during the class-section migration.
+
 ### Django's built-in admin panel (bonus)
 
-Beyond the custom-styled admin pages (`admin-dashboard.html` etc.), Django gives you a second, auto-generated admin interface for free at:
+The Study Mate admin dashboard links to the custom section manager. Django's built-in admin remains available as a separate developer tool at:
 ```
 http://localhost:8000/django-admin/
 ```
-Any account with `role='admin'` can log in there too (the `create_admin` command sets `is_staff=True` for this reason) and browse/edit any model directly — handy for quick fixes without going through the app's own screens.
+The `create_admin` command sets both `is_staff=True` and `is_superuser=True`, so admin accounts can use Django Admin and manage models directly. Re-run it with an existing account's email (password is optional) to promote that account and keep its current password.
 
 ## Production notes
 

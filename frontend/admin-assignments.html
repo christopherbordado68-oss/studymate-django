@@ -37,7 +37,7 @@
     .phone-frame .assignment-card .snippet { font-size:12px; }
 }
 </style>
-<link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/polish.css?v=class-sections-1">
 </head>
 <body>
 <div class="phone-frame">
@@ -48,7 +48,7 @@
     <main class="content">
         <div class="assignment-admin-intro">
             <span class="assignment-intro-icon" aria-hidden="true">✓</span>
-            <div><strong>Official classwork</strong><small>Post assignments for students to view in their portal.</small></div>
+            <div><strong>Official classwork</strong><small>Post assignments to the class sections you teach.</small></div>
             <a href="add-assignment.html" class="btn btn-primary">+ New assignment</a>
         </div>
         <div id="list"></div>
@@ -91,6 +91,13 @@ function dueTag(value) {
     return `<span class="tag ${overdue ? 'tag-overdue' : 'tag-due'}">Due ${escapeHtml(label)}</span>`;
 }
 
+function audienceTags(item) {
+    if (item.is_school_wide) return `<span class="tag tag-course">All students</span>${item.course_tag ? `<span class="tag tag-course">${escapeHtml(item.course_tag)}</span>` : ''}`;
+    const sections = Array.isArray(item.target_sections) ? item.target_sections : [];
+    if (sections.length) return sections.map((section) => `<span class="tag tag-course">${escapeHtml(section.label)}</span>`).join('');
+    return item.course_tag ? `<span class="tag tag-course">${escapeHtml(item.course_tag)}</span>` : '';
+}
+
 async function loadAssignments() {
     const listEl = document.getElementById('list');
     const loadingEl = document.getElementById('loadingState');
@@ -110,7 +117,7 @@ async function loadAssignments() {
                     <div class="title">${escapeHtml(item.title)}</div>
                     <div class="snippet">${escapeHtml(item.content)}</div>
                     <div class="meta">
-                        ${item.course_tag ? `<span class="tag tag-course">${escapeHtml(item.course_tag)}</span>` : ''}
+                        ${audienceTags(item)}
                         ${dueTag(item.due_date)}
                     </div>
                 </div>

@@ -198,9 +198,9 @@ body.dashboard-page {
     border-radius: 18px;
     box-shadow: 0 3px 10px rgba(50, 34, 70, .025);
 }
-.student-dashboard .tile:hover { transform: translateY(-3px); border-color: #d6c6e7; box-shadow: 0 12px 25px rgba(50, 34, 70, .09); }
-.student-dashboard .tile-icon { width: 48px; height: 48px; margin-bottom: 21px; background: #f2ecf9; border-radius: 14px; }
-.student-dashboard .tile-icon svg { width: 23px; height: 23px; stroke: var(--purple); }
+.student-dashboard .tile:hover { transform: translateY(-3px); border-color: #ece7f0; box-shadow: 0 12px 25px rgba(50, 34, 70, .09); }
+.student-dashboard .tile-icon { display: grid; width: 48px; height: 48px; flex: 0 0 auto; place-items: center; margin-bottom: 21px; background: #f2ecf9; border-radius: 14px; }
+.student-dashboard .tile-icon svg { display: block; width: 23px; height: 23px; margin: auto; stroke: currentColor; }
 .student-dashboard .tile-label { color: var(--ink); font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
 .student-dashboard .notification-badge { display: inline-grid; min-width: 20px; height: 20px; margin-left: 5px; padding: 0 6px; place-items: center; color: #fff; background: #c2415d; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0; vertical-align: 1px; }
 .student-dashboard .notification-badge[hidden] { display: none; }
@@ -226,6 +226,8 @@ body.dashboard-page {
 .profile-link small { margin-top: 3px; color: var(--muted); font-size: 11px; }
 .profile-arrow { margin-left: auto; color: #756284; font-size: 18px; }
 .dashboard-footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 16px; color: #96909e; border-top: 1px solid #f0edf3; font-size: 11px; }
+.dashboard-footer a { color: #7046a5; font-weight: 750; text-decoration: none; }
+.dashboard-footer a:hover { color: #45216f; text-decoration: underline; }
 
 @media (max-width: 900px) {
     .student-dashboard .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1465,3 +1467,232 @@ body.forgot-password-page {
     body.forgot-password-page { padding: 15px; }
     .forgot-password-page .reset-card { padding: 26px 20px; }
 }
+
+/* Responsive student announcements: reuse the Study Mate purple header and clean surfaces. */
+body.announcement-page {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 30px 24px;
+    color: #282333;
+    background: radial-gradient(ellipse 50rem 42rem at 0 0, rgba(142,105,184,.22), transparent 72%), #f6f2f9;
+}
+.announcement-screen { display: flex; width: min(100%, 900px); min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); flex-direction: column; overflow: hidden; background: #fff; border: 1px solid rgba(75,48,105,.07); border-radius: 24px; box-shadow: 0 18px 48px rgba(52,35,75,.12); }
+.announcement-header {
+    min-height: 156px;
+    color: #fff;
+    background: linear-gradient(115deg, #684093 0%, #8059ad 100%);
+}
+.announcement-header-inner {
+    position: relative;
+    display: flex;
+    width: min(100% - 48px, 1200px);
+    min-height: 154px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+.announcement-back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    color: #fff;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px;
+    transform: translateY(-50%);
+    transition: background .18s ease, transform .18s ease;
+}
+.announcement-back:hover { background: rgba(255,255,255,.2); transform: translate(-2px,-50%); }
+.announcement-back:focus-visible { outline: 3px solid rgba(255,255,255,.7); outline-offset: 3px; }
+.announcement-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.announcement-heading { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.announcement-heading h1 { margin: 0; color: #fff; font-size: clamp(27px, 3vw, 36px); font-weight: 850; letter-spacing: -.035em; line-height: 1.15; }
+.announcement-header-icon { width: 44px; height: 44px; flex: 0 0 44px; fill: none; stroke: #21142d; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.announcement-header-icon path:first-child { fill: #21142d; }
+.announcement-content { width: min(100% - 64px, 820px); flex: 1; margin: 0 auto; padding: 22px 0 44px; }
+.announcement-search { position: relative; display: flex; min-height: 46px; align-items: center; gap: 10px; margin-bottom: 25px; padding: 0 13px; background: #fff; border: 1px solid #dfd6e8; border-radius: 12px; transition: border-color .18s ease, box-shadow .18s ease; }
+.announcement-search:focus-within { border-color: #9873c6; box-shadow: 0 0 0 4px rgba(112,70,165,.1); }
+.announcement-search > svg { width: 21px; height: 21px; flex: 0 0 21px; fill: none; stroke: #312a37; stroke-width: 2.5; stroke-linecap: round; }
+.announcement-search input { width: 100%; min-width: 0; height: 42px; padding: 0; color: #282333; background: transparent; border: 0; outline: 0; font-size: 14px; }
+.announcement-search input::placeholder { color: #9992a0; font-weight: 600; }
+.announcement-search input::-webkit-search-cancel-button { display: none; }
+.announcement-search button { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; color: #625a6b; background: #f3eff6; border: 0; border-radius: 50%; font-size: 21px; line-height: 1; cursor: pointer; }
+.announcement-search button[hidden] { display: none; }
+.announcement-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; }
+.announcement-section-heading h2 { margin: 0; color: #5c3288; font-size: 17px; font-weight: 800; letter-spacing: -.015em; }
+.announcement-count { color: #777180; font-size: 12px; font-weight: 650; }
+.announcement-list { display: flex; flex-direction: column; gap: 12px; }
+.announcement-page .announcement-card { display: flex; min-width: 0; min-height: 102px; align-items: center; gap: 15px; margin: 0; padding: 17px 19px; background: #fcfbfd; border: 1px solid #e9e3ef; border-left: 3px solid #8059ad; border-radius: 15px; box-shadow: 0 4px 12px rgba(50,34,70,.035); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.announcement-page .announcement-card:hover { transform: translateY(-2px); box-shadow: 0 11px 24px rgba(50,34,70,.09); }
+.announcement-icon-badge { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; background: #f1eafa; border-radius: 13px; }
+.announcement-icon-badge img { display: block; width: 24px; height: 24px; filter: brightness(0) saturate(100%) invert(24%) sepia(18%) saturate(2099%) hue-rotate(229deg) brightness(89%) contrast(91%); object-fit: contain; }
+.announcement-copy { min-width: 0; flex: 1; color: #282333; }
+.announcement-card-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; margin: 1px 0 8px; }
+.announcement-page .announcement-title { margin: 0; color: #282333; font-size: 15px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; overflow-wrap: anywhere; }
+.announcement-date { flex: 0 0 auto; color: #777180; font-size: 11px; font-weight: 650; line-height: 1.5; }
+.announcement-page .announcement-body { margin: 0; color: #625c69; font-size: 13px; font-weight: 400; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.announcement-state { display: grid; min-height: 180px; place-content: center; gap: 12px; padding: 30px 18px; color: #777180; font-size: 14px; font-weight: 650; text-align: center; }
+.announcement-state[hidden] { display: none; }
+.announcement-error { color: #a7373d; }
+.announcement-error p { margin: 0; }
+.announcement-error button { justify-self: center; min-height: 40px; padding: 0 16px; color: #fff; background: #7046a5; border: 0; border-radius: 10px; font-weight: 750; cursor: pointer; }
+@media (max-width: 900px) {
+    .announcement-content { width: min(100% - 48px, 760px); }
+}
+@media (max-width: 620px) {
+    body.announcement-page { padding: 0; }
+    .announcement-screen { width: 100%; min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+    .announcement-header { min-height: 132px; }
+    .announcement-header-inner { width: calc(100% - 32px); min-height: 130px; }
+    .announcement-back { width: 38px; height: 38px; }
+    .announcement-heading { gap: 11px; }
+    .announcement-heading h1 { font-size: 26px; }
+    .announcement-header-icon { width: 35px; height: 35px; flex-basis: 35px; }
+    .announcement-content { width: calc(100% - 32px); padding-top: 21px; }
+    .announcement-search { margin-bottom: 21px; }
+    .announcement-list { gap: 12px; }
+    .announcement-page .announcement-card { min-height: 0; padding: 16px; }
+}
+@media (max-width: 360px) {
+    .announcement-heading { gap: 8px; }
+    .announcement-heading h1 { font-size: 22px; }
+    .announcement-header-icon { width: 30px; height: 30px; flex-basis: 30px; }
+    .announcement-page .announcement-card { gap: 10px; padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .announcement-page .announcement-card, .announcement-back { transition: none; }
+}
+
+/* Assignment page uses the Figma screen's bold purple and crisp card treatment. */
+.assignment-page .top-bar { background: linear-gradient(135deg, #684093 0%, #8059ad 100%); }
+.assignment-page .top-bar h1 { color: #fff; font-weight: 850; letter-spacing: -.025em; }
+.assignment-page .assignment-list-intro { background: #faf7fd; border-color: #e5d9f0; }
+.assignment-page .assignment-list-intro .assignment-intro-icon { color: #fff; background: var(--purple-mid); }
+.assignment-page .assignment-card {
+    padding: 19px;
+    background: #fff;
+    border: 1px solid #30243a;
+    border-left: 1px solid #30243a;
+    border-radius: 13px;
+    box-shadow: 0 3px 0 var(--purple-mid), 0 6px 12px rgba(55,34,73,.08);
+}
+.assignment-page .assignment-card .title { color: #21142d; font-size: 16px; font-weight: 850; letter-spacing: -.018em; }
+.assignment-page .assignment-card .snippet { margin-bottom: 11px; color: #777180; font-size: 13px; line-height: 1.55; }
+.assignment-page .assignment-card .meta { gap: 8px; margin: 0 0 2px; }
+.assignment-page .assignment-card .tag { display: inline-flex; min-height: 27px; align-items: center; padding: 4px 10px; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 800; }
+.assignment-page .assignment-card .tag-course { color: #5c3288; background: #f1eafa; border-color: #dfd0ee; }
+.assignment-page .assignment-card .tag-due { color: #5c3288; background: #f1eafa; border-color: #dfd0ee; }
+.assignment-page .assignment-card .tag-overdue { color: #ad3441; background: #fff0f0; border-color: #f0d4d7; }
+.assignment-page .submission-form { background: #fbf8fd; border-color: #e7dcef; border-radius: 13px; }
+.assignment-page .submission-label { color: #30243a; }
+.assignment-page .submission-form .btn { background: linear-gradient(135deg, #7046a5, #8057b1); border-radius: 10px; box-shadow: 0 3px 0 #563077; }
+.assignment-page .submission-form .btn:hover { background: linear-gradient(135deg, #5c3288, #7046a5); }
+.assignment-page .file-picker { border-color: #ddcfea; }
+.assignment-page .phone-frame #emptyState.assignment-empty-state {
+    display: flex;
+    min-height: 180px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 22px auto;
+    padding: 30px 20px;
+    color: #777180;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.assignment-page .phone-frame #emptyState.assignment-empty-state::before { display: none; content: none; }
+.assignment-page .assignment-empty-state strong { color: var(--purple); font-size: 17px; font-weight: 850; }
+.assignment-page .assignment-empty-state span { color: var(--muted); }
+@media (max-width: 620px) {
+    .assignment-page .assignment-card { padding: 16px; }
+}
+@media (max-width: 420px) {
+    .assignment-page .assignment-card { padding: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .assignment-page .assignment-card { transition: none; }
+}
+
+/* Schedule cards use the Figma screen's crisp outline and day-pill treatment. */
+.schedule-page .top-bar { background: linear-gradient(135deg, #684093 0%, #8059ad 100%); }
+.schedule-page .top-bar h1 { color: #fff; font-weight: 850; letter-spacing: -.025em; }
+.schedule-page .phone-frame .student-schedule-card {
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--purple-mid);
+    border-left-width: 1px;
+    border-radius: 14px;
+    box-shadow: 0 3px 0 var(--purple-mid), 0 6px 13px rgba(55,34,73,.07);
+}
+.schedule-page .student-schedule-card .schedule-day-heading { margin-bottom: 8px; }
+.schedule-page .student-schedule-card .schedule-day-badge {
+    padding: 6px 10px;
+    color: var(--purple);
+    background: #f1eafa;
+    border: 1px solid #dfd0ee;
+    border-radius: 999px;
+}
+.schedule-page .student-schedule-card .schedule-day-badge svg { width: 15px; height: 15px; }
+.schedule-page .student-schedule-card .day-pill { color: var(--purple); font-size: 10px; font-weight: 850; letter-spacing: .04em; }
+.schedule-page .student-schedule-card .schedule-class-count { padding: 5px 9px; color: var(--purple); background: #f7f3fb; border: 1px solid #ece4f4; border-radius: 999px; }
+.schedule-page .student-schedule-card .subject-row {
+    margin-top: 0;
+    padding: 10px 4px;
+    background: #fff;
+    border: 0;
+    border-top: 1px solid #eee8f3;
+    border-radius: 0;
+}
+.schedule-page .student-schedule-card .subject-row:last-child { border-bottom: 0; }
+.schedule-page .student-schedule-card .subject-row .dot { background: var(--purple-mid); box-shadow: 0 0 0 4px rgba(112,70,165,.1); }
+.schedule-page .student-schedule-card .subject-row .subject { color: #282333; font-weight: 800; }
+.schedule-page .student-schedule-card .subject-row .time { color: var(--purple); font-weight: 750; }
+.schedule-page .phone-frame #emptyState.schedule-empty-state {
+    display: flex;
+    min-height: 180px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 22px auto;
+    padding: 30px 20px;
+    color: #777180;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.schedule-page .phone-frame #emptyState.schedule-empty-state::before { display: none; content: none; }
+.schedule-page .schedule-empty-state strong { color: var(--purple); font-size: 17px; font-weight: 850; }
+.schedule-page .schedule-empty-state span { color: var(--muted); }
+@media (max-width: 620px) {
+    .schedule-page .phone-frame .student-schedule-card { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .schedule-page .student-schedule-card { transition: none; }
+}
+.assignment-targets { min-width: 0; margin: 0 0 18px; padding: 14px; background: #fcfbfd; border: 1px solid #e5dced; border-radius: 13px; }
+.assignment-targets legend { padding: 0 5px; color: #51465e; font-size: 13px; font-weight: 800; }
+.assignment-targets-help,.assignment-targets-empty { margin: 0 0 11px; color: #777180; font-size: 12px; line-height: 1.5; }
+.assignment-targets-empty { margin: 0; }
+.assignment-section-list { display: grid; gap: 8px; }
+.assignment-section-option { display: flex; min-width: 0; align-items: flex-start; gap: 10px; padding: 11px 12px; background: #fff; border: 1px solid #e9e3ef; border-radius: 10px; cursor: pointer; }
+.assignment-section-option:has(input:checked) { background: #f5effa; border-color: #bca2d5; }
+.assignment-section-option input { width: 16px; height: 16px; flex: 0 0 16px; margin: 2px 0 0; accent-color: var(--purple-mid); }
+.assignment-section-option span,.assignment-section-option strong,.assignment-section-option small { display: block; min-width: 0; }
+.assignment-section-option strong { color: #282333; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.assignment-section-option small { margin-top: 3px; color: #777180; font-size: 11px; }

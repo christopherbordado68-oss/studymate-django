@@ -19,6 +19,7 @@ class Command(BaseCommand):
             user = User.objects.get(email=email)
             user.role = 'admin'
             user.is_staff = True
+            user.is_superuser = True
             if password:
                 user.set_password(password)
             if full_name:
@@ -30,6 +31,6 @@ class Command(BaseCommand):
                 raise CommandError('Creating a new admin requires a password: create_admin <email> <password> ["Full Name"]')
             User.objects.create_user(
                 email=email, password=password, role='admin',
-                is_staff=True, full_name=full_name or None,
+                is_staff=True, is_superuser=True, full_name=full_name or None,
             )
             self.stdout.write(self.style.SUCCESS(f'Created new admin account "{email}".'))

@@ -64,12 +64,41 @@ class Note(models.Model):
         ordering = ['-created_at']
 
 
+class ClassSection(models.Model):
+    department = models.CharField(max_length=150)
+    course = models.CharField(max_length=100)
+    section = models.CharField(max_length=80)
+    subject = models.CharField(max_length=150)
+    academic_year = models.CharField(max_length=20, blank=True, default='')
+    instructor = models.ForeignKey(
+        User, on_delete=models.SET_NULL, blank=True, null=True,
+        related_name='teaching_sections',
+    )
+    students = models.ManyToManyField(User, blank=True, related_name='class_sections')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['department', 'course', 'section', 'subject']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['academic_year', 'department', 'course', 'section', 'subject'],
+                name='unique_subject_section_per_school_year',
+            ),
+        ]
+
+    def __str__(self):
+        year = f' · {self.academic_year}' if self.academic_year else ''
+        return f'{self.course} {self.section} · {self.subject}{year}'
+
+
 class Assignment(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assignments')
     title = models.CharField(max_length=255)
     content = models.TextField(blank=True, default='')
     course_tag = models.CharField(max_length=100, blank=True, null=True)
     due_date = models.CharField(max_length=50, blank=True, null=True)
+    is_school_wide = models.BooleanField(default=False)
+    target_sections = models.ManyToManyField(ClassSection, blank=True, related_name='assignments')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

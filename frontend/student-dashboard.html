@@ -5,36 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Dashboard</title>
-<link rel="stylesheet" href="css/portal.css">
-<style>
-.top-bar { border-radius: 0 0 45px 45px; padding: 16px 24px 40px; align-items: flex-start; flex-direction: column; gap: 4px; }
-.top-user { display: flex; align-items: center; gap: 10px; }
-.top-user .avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; }
-.top-user .avatar svg { width: 22px; height: 22px; stroke: white; }
-.top-user span { color: white; font-weight: 700; font-size: 15px; }
-.top-bar h1 { align-self: center; margin-top: 6px; width: 100%; text-align: center; }
-
-.content { text-align: center; margin-top: -20px; }
-.logo-wrap img { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-.tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
-.tile {
-    background: white; border: 1px solid #e2dde5; border-radius: 18px; padding: 20px 10px;
-    display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.04); transition: transform 0.15s ease;
-}
-.tile:hover { transform: translateY(-2px); }
-.tile-icon { width: 60px; height: 60px; border-radius: 50%; background: #d8b8ec; display: flex; align-items: center; justify-content: center; }
-.tile-icon svg { width: 28px; height: 28px; stroke: #5c1f7a; }
-.tile span { color: #111; font-weight: 800; font-size: 14px; }
-
-.logout-row { text-align: center; margin-top: 30px; }
-.logout-row a { color: #adacac; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
-.logout-row a:hover { text-decoration: underline; }
-
-#loadingState, #errorState { text-align: center; padding: 60px 20px; color: var(--purple); font-weight: 700; }
-#errorState { display: none; color: #dc2626; }
-</style>
-  <link rel="stylesheet" href="css/polish.css?v=realtime-notifications-1">
+<link rel="stylesheet" href="css/polish.css?v=dashboard-refresh-3">
 </head>
 <body class="dashboard-page">
 <div id="dashboardRoot" class="student-dashboard" style="display:none;">
@@ -94,12 +65,12 @@
             <span class="profile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"></path></svg></span>
             <span><strong>My profile</strong><small>Manage your personal details</small></span><span class="profile-arrow" aria-hidden="true">→</span>
         </a>
-        <footer class="dashboard-footer"><span>Study Mate · Colegio de Kidapawan</span><span>Keep learning, one day at a time.</span></footer>
+        <footer class="dashboard-footer"><span>Study Mate · Colegio de Kidapawan</span><a href="system-documentation.html">System documentation</a></footer>
     </main>
 </div>
 
-<div id="loadingState">Checking session...</div>
-<div id="errorState">Could not verify your session. Redirecting to login...</div>
+<div id="loadingState" role="status" aria-live="polite">Checking session...</div>
+<div id="errorState" role="alert" hidden>Could not verify your session. Redirecting to login...</div>
 
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -109,8 +80,11 @@ const rootEl = document.getElementById('dashboardRoot');
 const liveNotificationEl = document.getElementById('liveNotification');
 let lastUnreadCounts = null;
 let notificationToastTimer;
+let notificationRefreshInProgress = false;
 
 async function refreshNotificationBadges() {
+    if (!token || document.visibilityState !== 'visible' || notificationRefreshInProgress) return;
+    notificationRefreshInProgress = true;
     try {
         const notices = await fetch('/api/notifications', {
             headers: { Authorization: `Bearer ${token}` },
@@ -138,9 +112,8 @@ async function refreshNotificationBadges() {
             badge.hidden = count === 0;
         });
     } catch (_) { /* Keep the dashboard usable if notifications are unavailable. */ }
+    finally { notificationRefreshInProgress = false; }
 }
-
-window.addEventListener('pageshow', refreshNotificationBadges);
 
 if (!token) {
     window.location.href = 'login.html';
@@ -154,10 +127,12 @@ if (!token) {
                 return;
             }
             if (data.user.role === 'student') {
-                await refreshNotificationBadges();
-                window.setInterval(() => {
+                window.addEventListener('pageshow', refreshNotificationBadges);
+                document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'visible') refreshNotificationBadges();
-                }, 5000);
+                });
+                await refreshNotificationBadges();
+                window.setInterval(refreshNotificationBadges, 60000);
             }
             const name = data.user.full_name ? data.user.full_name.trim().split(' ')[0] : 'Student';
             document.getElementById('firstName').textContent = name;
@@ -167,6 +142,7 @@ if (!token) {
         })
         .catch(() => {
             loadingEl.style.display = 'none';
+            errorEl.hidden = false;
             errorEl.style.display = 'block';
             setTimeout(() => window.location.href = 'login.html', 1500);
         });

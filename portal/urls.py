@@ -16,6 +16,9 @@ urlpatterns = [
     path('notes', views.notes_list_create),
     path('notes/<str:note_id>', views.note_detail),
 
+    path('instructor/classes', views.instructor_class_sections),
+    path('class-sections', views.admin_class_sections),
+    path('class-sections/<str:section_id>', views.admin_class_section_detail),
     path('assignments', views.assignments_list_create),
     path('assignments/<str:assignment_id>/submission', views.assignment_submission),
     path('assignments/<str:assignment_id>/submissions', views.assignment_submissions),

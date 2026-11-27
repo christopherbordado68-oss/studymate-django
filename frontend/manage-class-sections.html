@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7046a5">
+<title>Study Mate - Manage Class Sections</title>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/polish.css">
+<style>
+.phone-frame.section-manager { width:min(100%, 1080px); min-height:calc(100vh - 40px); }
+.section-manager .content { padding:24px clamp(18px, 4vw, 42px) 34px; }
+.section-intro { display:flex; align-items:center; gap:14px; margin-bottom:20px; padding:18px; background:#fff; border:1px solid #eee9f2; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.04); }
+.section-intro-icon { display:grid; width:48px; height:48px; flex:0 0 48px; place-items:center; color:#5c3288; background:#f1eafa; border-radius:14px; }
+.section-intro-icon svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.section-intro-copy { flex:1; min-width:0; }
+.section-intro-copy strong,.section-intro-copy small { display:block; }
+.section-intro-copy strong { color:#282333; font-size:14px; font-weight:850; }
+.section-intro-copy small { margin-top:4px; color:#777180; font-size:12px; line-height:1.5; }
+.section-add-button { display:inline-flex; min-height:42px; align-items:center; justify-content:center; gap:7px; flex:0 0 auto; padding:0 15px; color:#fff; background:linear-gradient(135deg,#7046a5,#8057b1); border:0; border-radius:11px; box-shadow:0 6px 14px rgba(112,70,165,.18); font-size:12px; font-weight:800; cursor:pointer; }
+.section-add-button:hover { background:linear-gradient(135deg,#5c3288,#7046a5); }
+.section-toolbar { display:flex; align-items:center; gap:12px; margin:0 0 16px; }
+.section-search { position:relative; flex:1; }
+.section-search svg { position:absolute; top:50%; left:14px; width:17px; height:17px; color:#82758e; transform:translateY(-50%); pointer-events:none; }
+.section-search input { width:100%; height:44px; padding:0 14px 0 42px; color:#282333; background:#fff; border:1px solid #e4deeb; border-radius:11px; font-size:13px; }
+.section-count { flex:0 0 auto; color:#777180; font-size:12px; font-weight:750; }
+.section-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.section-card { min-width:0; padding:18px; background:#fff; border:1px solid #e9e3ef; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); }
+.section-card-top { display:flex; align-items:flex-start; gap:12px; }
+.section-card-icon { display:grid; width:42px; height:42px; flex:0 0 42px; place-items:center; color:#5c3288; background:#f1eafa; border-radius:13px; }
+.section-card-icon svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.section-card-heading { flex:1; min-width:0; }
+.section-card-heading h2 { margin:1px 0 4px; color:#282333; font-size:15px; font-weight:850; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.section-card-heading p { margin:0; color:#777180; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.section-card-subject { display:inline-flex; margin-top:12px; padding:5px 9px; color:#5c3288; background:#f4eff9; border:1px solid #e6dced; border-radius:999px; font-size:10px; font-weight:800; }
+.section-card-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; padding-top:13px; border-top:1px solid #f0edf3; }
+.section-meta-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; color:#61596b; background:#faf8fc; border:1px solid #eee9f2; border-radius:8px; font-size:10px; font-weight:700; }
+.section-meta-chip svg { width:14px; height:14px; color:#8059ad; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.section-card-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+.section-card-actions button { min-height:34px; padding:0 12px; border:1px solid #e6dced; border-radius:9px; color:#5c3288; background:#f7f3fb; font-size:11px; font-weight:800; cursor:pointer; }
+.section-card-actions button:hover { background:#eee7f6; }
+.section-card-actions .section-delete { color:#a7373d; background:#fff; border-color:#f0d8da; }
+.section-card-actions .section-delete:hover { background:#fff1f1; }
+.section-empty { grid-column:1/-1; padding:42px 20px; color:#777180; background:rgba(255,255,255,.8); border:1px dashed #ded5e8; border-radius:16px; text-align:center; }
+.section-empty strong { display:block; margin-bottom:6px; color:#5c3288; font-size:15px; }
+.section-loading,.section-error { display:none; padding:24px; color:#777180; font-size:13px; font-weight:700; text-align:center; }
+.section-error { color:#b83c42; }
+.section-dialog { width:min(700px,calc(100% - 24px)); max-height:min(92dvh,900px); margin:auto; padding:0; overflow:auto; color:#282333; background:#fff; border:1px solid #e9e3ef; border-radius:20px; box-shadow:0 24px 70px rgba(35,20,50,.25); }
+.section-dialog::backdrop { background:rgba(34,22,45,.52); backdrop-filter:blur(3px); }
+.section-dialog form { padding:clamp(18px,4vw,28px); }
+.dialog-heading { display:flex; align-items:flex-start; gap:12px; margin-bottom:18px; }
+.dialog-heading h2 { margin:0; color:#282333; font-size:20px; font-weight:850; letter-spacing:-.025em; }
+.dialog-heading p { margin:5px 0 0; color:#777180; font-size:12px; line-height:1.5; }
+.dialog-close { width:34px; height:34px; flex:0 0 34px; margin-left:auto; color:#665b72; background:#f5f1f8; border:0; border-radius:10px; font-size:20px; cursor:pointer; }
+.section-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+.section-dialog .input-group { min-width:0; margin-bottom:13px; }
+.section-dialog .input-group label,.roster-label { display:block; margin-bottom:6px; color:#51465e; font-size:12px; font-weight:800; }
+.section-dialog .input-group input,.section-dialog .input-group select { width:100%; min-height:42px; padding:0 11px; color:#282333; background:#fff; border:1px solid #e4deeb; border-radius:9px; font-size:13px; }
+.roster-box { margin-top:1px; padding:13px; background:#faf8fc; border:1px solid #e9e3ef; border-radius:12px; }
+.roster-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:9px; }
+.roster-top .roster-label { margin:0; }
+.roster-count { color:#777180; font-size:11px; font-weight:750; }
+.roster-search { width:100%; height:38px; margin-bottom:9px; padding:0 11px; color:#282333; background:#fff; border:1px solid #e4deeb; border-radius:9px; font-size:12px; }
+.roster-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:220px; overflow:auto; }
+.roster-option { display:flex; min-width:0; align-items:flex-start; gap:9px; padding:10px; background:#fff; border:1px solid #eee9f2; border-radius:9px; cursor:pointer; }
+.roster-option:has(input:checked) { background:#f4eff9; border-color:#cbb8df; }
+.roster-option input { width:15px; height:15px; flex:0 0 15px; margin:2px 0 0; accent-color:#7046a5; }
+.roster-option span { min-width:0; }
+.roster-option strong,.roster-option small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.roster-option strong { color:#282333; font-size:11px; }
+.roster-option small { margin-top:3px; color:#777180; font-size:10px; }
+.roster-none { grid-column:1/-1; padding:14px; color:#777180; font-size:12px; text-align:center; }
+.dialog-message { min-height:18px; margin:8px 0 0; color:#b83c42; font-size:12px; line-height:1.45; }
+.dialog-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:14px; padding-top:14px; border-top:1px solid #f0edf3; }
+.dialog-actions button { min-height:40px; padding:0 15px; border:0; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; }
+.dialog-cancel { color:#5d5667; background:#f1eff4; }
+.dialog-save { color:#fff; background:linear-gradient(135deg,#7046a5,#8057b1); }
+.dialog-save:disabled { opacity:.6; cursor:wait; }
+@media(max-width:680px) {
+    body { padding:0; }
+    .phone-frame.section-manager { min-height:100vh; border:0; border-radius:0; }
+    .section-grid { grid-template-columns:1fr; }
+}
+@media(max-width:520px) {
+    .section-intro { align-items:flex-start; flex-wrap:wrap; padding:14px; }
+    .section-add-button { margin-left:62px; }
+    .section-toolbar { align-items:flex-start; flex-direction:column; }
+    .section-search { width:100%; }
+    .section-fields,.roster-list { grid-template-columns:1fr; }
+    .section-manager .top-bar { padding:18px 17px; }
+}
+</style>
+</head>
+<body>
+<div class="phone-frame section-manager">
+    <header class="top-bar">
+        <a href="admin-dashboard.html" class="back-link" aria-label="Back to admin dashboard">&larr;</a>
+        <h1>Manage Class Sections</h1>
+    </header>
+    <main class="content">
+        <section class="section-intro">
+            <span class="section-intro-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18M8 14h3M8 17h3M14 14h3M14 17h3"></path></svg></span>
+            <div class="section-intro-copy"><strong>Classes, instructors, and rosters</strong><small>Set up the groups instructors can assign work to. Only students on a section roster receive its assignments.</small></div>
+            <button class="section-add-button" id="addSectionButton" type="button"><span aria-hidden="true">＋</span> Add section</button>
+        </section>
+        <div class="section-toolbar">
+            <label class="section-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg><input id="sectionSearch" type="search" placeholder="Search course, section, subject, or instructor" aria-label="Search class sections"></label>
+            <span class="section-count" id="sectionCount">0 sections</span>
+        </div>
+        <div id="sectionLoading" class="section-loading">Loading class sections…</div>
+        <div id="sectionError" class="section-error" role="alert">Could not load class sections. Check your connection and try again.</div>
+        <div id="sectionGrid" class="section-grid"></div>
+    </main>
+</div>
+
+<dialog class="section-dialog" id="sectionDialog" aria-labelledby="dialogTitle">
+    <form id="sectionForm">
+        <div class="dialog-heading"><div><h2 id="dialogTitle">Add a class section</h2><p>Choose the class details, instructor, and students who belong to this group.</p></div><button class="dialog-close" id="closeDialog" type="button" aria-label="Close">×</button></div>
+        <div class="section-fields">
+            <div class="input-group"><label for="departmentField">Department</label><input id="departmentField" name="department" maxlength="150" required placeholder="e.g. ICT"></div>
+            <div class="input-group"><label for="courseField">Course / program</label><input id="courseField" name="course" maxlength="100" required placeholder="e.g. BSIT"></div>
+            <div class="input-group"><label for="sectionField">Section</label><input id="sectionField" name="section" maxlength="80" required placeholder="e.g. 3A"></div>
+            <div class="input-group"><label for="subjectField">Subject</label><input id="subjectField" name="subject" maxlength="150" required placeholder="e.g. Web Systems"></div>
+            <div class="input-group"><label for="yearField">Academic year <span style="font-weight:500;color:#777180">(optional)</span></label><input id="yearField" name="academicYear" maxlength="20" placeholder="e.g. 2026–2027"></div>
+            <div class="input-group"><label for="instructorField">Instructor <span style="font-weight:500;color:#777180">(optional)</span></label><select id="instructorField" name="instructorId"><option value="">No instructor assigned</option></select></div>
+        </div>
+        <div class="roster-box">
+            <div class="roster-top"><span class="roster-label">Student roster</span><span class="roster-count" id="rosterCount">0 selected</span></div>
+            <input class="roster-search" id="rosterSearch" type="search" placeholder="Find a student by name, ID, or email" aria-label="Search students">
+            <div class="roster-list" id="rosterList"></div>
+        </div>
+        <p class="dialog-message" id="dialogMessage" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button type="button" class="dialog-cancel" id="cancelDialog">Cancel</button><button type="submit" class="dialog-save" id="saveSection">Save section</button></div>
+    </form>
+</dialog>
+
+<script>
+const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+const sectionGrid = document.getElementById('sectionGrid');
+const sectionLoading = document.getElementById('sectionLoading');
+const sectionError = document.getElementById('sectionError');
+const sectionDialog = document.getElementById('sectionDialog');
+const sectionForm = document.getElementById('sectionForm');
+const rosterList = document.getElementById('rosterList');
+const rosterSearch = document.getElementById('rosterSearch');
+const dialogMessage = document.getElementById('dialogMessage');
+const saveSectionButton = document.getElementById('saveSection');
+let classes = [];
+let students = [];
+let instructors = [];
+let selectedRosterIds = new Set();
+let searchTerm = '';
+
+function escapeHtml(value) {
+    const node = document.createElement('span');
+    node.textContent = value ?? '';
+    return node.innerHTML;
+}
+function headers(json = false) {
+    return { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) };
+}
+function personName(user) { return user.full_name || user.email || 'Unnamed account'; }
+async function initialize() {
+    if (!token) { window.location.href = 'admin-login.html'; return; }
+    try {
+        const meResponse = await fetch('/api/me', { headers: headers() });
+        if (!meResponse.ok) throw new Error();
+        const me = await meResponse.json();
+        if (me.user.role !== 'admin') {
+            window.location.href = me.user.role === 'instructor' ? 'instructor-dashboard.html' : 'student-dashboard.html';
+            return;
+        }
+        await loadSections();
+    } catch (_) {
+        sectionError.style.display = 'block';
+        sectionError.textContent = 'Could not verify your admin account. Please sign in again.';
+    }
+}
+async function loadSections() {
+    sectionLoading.style.display = 'block';
+    sectionError.style.display = 'none';
+    try {
+        const response = await fetch('/api/class-sections', { headers: headers() });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not load class sections.');
+        classes = data.classes || [];
+        students = data.students || [];
+        instructors = data.instructors || [];
+        document.getElementById('sectionCount').textContent = `${classes.length} ${classes.length === 1 ? 'section' : 'sections'}`;
+        renderSections();
+    } catch (_) {
+        sectionError.textContent = 'Could not load class sections. Check your connection and try again.';
+        sectionError.style.display = 'block';
+    } finally {
+        sectionLoading.style.display = 'none';
+    }
+}
+function renderSections() {
+    const filtered = classes.filter((item) => `${item.department} ${item.course} ${item.section} ${item.subject} ${item.academic_year} ${item.instructor?.full_name || ''} ${item.instructor?.email || ''}`.toLowerCase().includes(searchTerm));
+    if (!filtered.length) {
+        sectionGrid.innerHTML = searchTerm
+            ? '<div class="section-empty"><strong>No matching sections</strong>Try another search.</div>'
+            : '<div class="section-empty"><strong>No class sections yet</strong>Add a section and its roster to let instructors target assignments.</div>';
+        return;
+    }
+    sectionGrid.innerHTML = filtered.map((item) => `
+        <article class="section-card" data-id="${item.id}">
+            <div class="section-card-top">
+                <span class="section-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M8 2v4M16 2v4M3 10h18"></path></svg></span>
+                <div class="section-card-heading"><h2>${escapeHtml(item.course)} · ${escapeHtml(item.section)}</h2><p>${escapeHtml(item.department)}${item.academic_year ? ` · ${escapeHtml(item.academic_year)}` : ''}</p><span class="section-card-subject">${escapeHtml(item.subject)}</span></div>
+            </div>
+            <div class="section-card-meta">
+                <span class="section-meta-chip"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v6M22 11h-6"></path></svg>${escapeHtml(item.instructor?.full_name || 'No instructor assigned')}</span>
+                <span class="section-meta-chip"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"></circle><path d="M2 21v-1a7 7 0 0 1 14 0v1M17 4a4 4 0 0 1 0 8M20 21v-1a7 7 0 0 0-4-6.3"></path></svg>${item.student_count} ${item.student_count === 1 ? 'student' : 'students'}</span>
+            </div>
+            <div class="section-card-actions"><button type="button" class="edit-section">Edit section</button><button type="button" class="section-delete delete-section">Delete</button></div>
+        </article>`).join('');
+    sectionGrid.querySelectorAll('.edit-section').forEach((button, index) => button.addEventListener('click', () => openEditor(filtered[index])));
+    sectionGrid.querySelectorAll('.delete-section').forEach((button, index) => button.addEventListener('click', () => deleteSection(filtered[index])));
+}
+function renderInstructors(selectedId = '') {
+    const select = document.getElementById('instructorField');
+    select.innerHTML = '<option value="">No instructor assigned</option>' + instructors.map((person) => `<option value="${person.id}">${escapeHtml(personName(person))} · ${escapeHtml(person.email)}</option>`).join('');
+    select.value = selectedId || '';
+}
+function updateRosterCount() {
+    document.getElementById('rosterCount').textContent = `${selectedRosterIds.size} selected`;
+}
+function renderStudents(selectedIds = []) {
+    if (selectedIds) selectedRosterIds = new Set(selectedIds.map(String));
+    const query = rosterSearch.value.trim().toLowerCase();
+    const list = students.filter((person) => `${person.full_name || ''} ${person.email} ${person.student_id || ''} ${person.course || ''}`.toLowerCase().includes(query));
+    rosterList.innerHTML = list.length ? list.map((person) => `
+        <label class="roster-option">
+            <input type="checkbox" name="studentIds" value="${person.id}" ${selectedRosterIds.has(String(person.id)) ? 'checked' : ''}>
+            <span><strong>${escapeHtml(personName(person))}</strong><small>${escapeHtml(person.student_id || person.email)}</small></span>
+        </label>`).join('') : '<div class="roster-none">No active students match your search.</div>';
+    rosterList.querySelectorAll('input').forEach((checkbox) => checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedRosterIds.add(String(checkbox.value));
+        else selectedRosterIds.delete(String(checkbox.value));
+        updateRosterCount();
+    }));
+    updateRosterCount();
+}
+function selectedStudentIds() { return [...selectedRosterIds]; }
+function openEditor(item = null) {
+    sectionForm.reset();
+    sectionForm.dataset.sectionId = item?.id || '';
+    document.getElementById('dialogTitle').textContent = item ? 'Edit class section' : 'Add a class section';
+    saveSectionButton.textContent = item ? 'Save changes' : 'Save section';
+    dialogMessage.textContent = '';
+    for (const key of ['department', 'course', 'section', 'subject']) sectionForm.elements[key].value = item?.[key] || '';
+    sectionForm.elements.academicYear.value = item?.academic_year || '';
+    renderInstructors(item?.instructor?.id || '');
+    rosterSearch.value = '';
+    selectedRosterIds = new Set((item?.student_ids || []).map(String));
+    renderStudents([...selectedRosterIds]);
+    sectionDialog.showModal();
+}
+async function deleteSection(item) {
+    if (!window.confirm(`Delete ${item.course} ${item.section} · ${item.subject}? Sections linked to assignments can’t be deleted.`)) return;
+    try {
+        const response = await fetch(`/api/class-sections/${item.id}`, { method: 'DELETE', headers: headers() });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Could not delete this section.');
+        await loadSections();
+    } catch (error) { window.alert(error.message); }
+}
+
+document.getElementById('addSectionButton').addEventListener('click', () => openEditor());
+document.getElementById('sectionSearch').addEventListener('input', (event) => { searchTerm = event.target.value.trim().toLowerCase(); renderSections(); });
+rosterSearch.addEventListener('input', () => renderStudents(selectedStudentIds()));
+document.getElementById('cancelDialog').addEventListener('click', () => sectionDialog.close());
+document.getElementById('closeDialog').addEventListener('click', () => sectionDialog.close());
+sectionDialog.addEventListener('click', (event) => { if (event.target === sectionDialog) sectionDialog.close(); });
+sectionForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    dialogMessage.textContent = '';
+    saveSectionButton.disabled = true;
+    saveSectionButton.textContent = 'Saving…';
+    const payload = {
+        department: sectionForm.elements.department.value.trim(),
+        course: sectionForm.elements.course.value.trim(),
+        section: sectionForm.elements.section.value.trim(),
+        subject: sectionForm.elements.subject.value.trim(),
+        academicYear: sectionForm.elements.academicYear.value.trim(),
+        instructorId: sectionForm.elements.instructorId.value,
+        studentIds: selectedStudentIds(),
+    };
+    const sectionId = sectionForm.dataset.sectionId;
+    try {
+        const response = await fetch(sectionId ? `/api/class-sections/${sectionId}` : '/api/class-sections', {
+            method: sectionId ? 'PATCH' : 'POST', headers: headers(true), body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not save this section.');
+        sectionDialog.close();
+        await loadSections();
+    } catch (error) {
+        dialogMessage.textContent = error.message || 'Could not save this section.';
+    } finally {
+        saveSectionButton.disabled = false;
+        saveSectionButton.textContent = sectionForm.dataset.sectionId ? 'Save changes' : 'Save section';
+    }
+});
+
+initialize();
+</script>
+</body>
+</html>

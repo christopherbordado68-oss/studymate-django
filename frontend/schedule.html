@@ -26,9 +26,9 @@ body { background: #fbfbfb; }
 #emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
 #errorState { color: #dc2626; }
 </style>
-  <link rel="stylesheet" href="css/polish.css">
+<link rel="stylesheet" href="css/polish.css?v=schedule-design-1">
 </head>
-<body>
+<body class="schedule-page">
 <div class="phone-frame">
     <div class="top-bar">
         <a href="student-dashboard.html" class="back-link" style="position:absolute; left:20px;">&larr;</a>
@@ -38,7 +38,10 @@ body { background: #fbfbfb; }
     <div class="content">
         <div id="scheduleList"></div>
         <div id="loadingState">Loading schedule...</div>
-        <div id="emptyState">No classes scheduled yet.</div>
+        <div id="emptyState" class="schedule-empty-state">
+            <strong>No classes scheduled yet</strong>
+            <span>Your weekly classes will appear here.</span>
+        </div>
         <div id="errorState">Could not load the schedule.</div>
     </div>
 </div>
@@ -73,11 +76,11 @@ async function loadSchedule() {
             byDay[item.day].push(item);
         });
 
-        emptyEl.style.display = data.items.length === 0 ? 'block' : 'none';
+        emptyEl.style.display = data.items.length === 0 ? 'flex' : 'none';
         listEl.innerHTML = Object.entries(byDay).map(([day, items]) => `
-            <div class="schedule-card student-schedule-card" style="--schedule-accent:${escapeHtml(items[0].color)}; border-left-color:${escapeHtml(items[0].color)};">
+            <div class="schedule-card student-schedule-card">
                 <div class="schedule-day-heading">
-                    <div class="schedule-day-badge" style="--schedule-accent:${escapeHtml(items[0].color)};">
+                    <div class="schedule-day-badge">
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
                         <span class="day-pill">${escapeHtml(day.toLowerCase())}</span>
                     </div>
@@ -85,7 +88,7 @@ async function loadSchedule() {
                 </div>
                 ${items.map((item) => `
                     <div class="subject-row">
-                        <span class="subject"><span class="dot" style="background:${escapeHtml(item.color)};"></span>${escapeHtml(item.subject)}</span>
+                        <span class="subject"><span class="dot"></span>${escapeHtml(item.subject)}</span>
                         <span class="time">${escapeHtml(item.start_time || 'Time not set')}${item.end_time ? ' – ' + escapeHtml(item.end_time) : ''}</span>
                     </div>
                 `).join('')}

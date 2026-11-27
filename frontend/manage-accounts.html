@@ -1,267 +1,287 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Study Mate - Student Status</title>
+<meta name="theme-color" content="#7046a5">
+<title>Study Mate - Manage Students</title>
+<link rel="icon" type="image/jpeg" href="/logo.jpg">
 <link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/polish.css">
 <style>
-.top-bar { border-radius: 0 0 40px 40px; padding-bottom: 30px; justify-content: center; position: relative; }
-.top-bar .back-link { position: absolute; left: 20px; top: 24px; }
-
-.content { padding-top: 0; margin-top: -18px; }
-.top-card {
-    background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    padding: 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+.content { padding-top: 4px; }
+.manage-intro { display:flex; align-items:center; gap:12px; margin:0 0 16px; padding:13px; color:#51465e; background:#fff; border:1px solid #eee9f2; border-radius:14px; }
+.manage-intro strong,.manage-intro small { display:block; }
+.manage-intro strong { color:#282333; font-size:13px; }
+.manage-intro small { margin-top:3px; color:#777180; font-size:11px; line-height:1.4; }
+.intro-icon { display:grid; width:40px; height:40px; flex:0 0 40px; place-items:center; color:#684093; background:#f1eafa; border-radius:12px; font-size:15px; font-weight:850; }
+.add-link { flex:0 0 auto; padding:9px 12px; color:#fff; background:#7046a5; border-radius:10px; font-size:11px; font-weight:750; text-decoration:none; }
+.add-link:hover { background:#5c3288; }
+.search-wrap { position:relative; display:block; margin:0 0 14px; }
+.search-wrap input { width:100%; height:44px; padding:0 14px 0 42px; color:#282333; background:#fff; border:1px solid #e4deeb; border-radius:11px; font-size:13px; }
+.search-wrap input:focus { outline:3px solid rgba(112,70,165,.15); border-color:#9873c6; }
+.search-wrap svg { position:absolute; left:14px; top:50%; width:17px; height:17px; color:#8a8194; transform:translateY(-50%); pointer-events:none; }
+.student-card { display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:16px; margin:0 0 12px; padding:18px; background:#fff; border:1px solid #e9e3ef; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+.student-card:hover { border-color:#d8c9e7; box-shadow:0 10px 24px rgba(50,34,70,.08); transform:translateY(-1px); }
+.student-card .avatar { display:grid; width:54px; height:54px; place-items:center; color:#fff; background:linear-gradient(145deg,#946cbe,#573477); border:3px solid #fff; border-radius:50%; box-shadow:0 8px 18px rgba(76,47,106,.2); font-size:20px; font-weight:800; }
+.student-card .info { min-width:0; }
+.student-card .identity { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.student-card .name { color:#241d30; font-size:16px; font-weight:850; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.role-tag { display:inline-flex; align-items:center; padding:4px 9px; color:#4e2879; background:#efe6f8; border:1px solid #ddcbea; border-radius:999px; font-size:9px; font-weight:850; letter-spacing:.1em; }
+.student-card .meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; margin-top:8px; color:#4e4758; font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
+.meta-item { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.meta-label { color:#71697b; font-weight:750; }
+.card-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.status-toggle-btn,.delete-btn { min-height:36px; border:1px solid transparent; border-radius:10px; padding:0 12px; font-size:11px; font-weight:750; cursor:pointer; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
+.status-toggle-btn:hover,.delete-btn:hover { transform:translateY(-1px); }
+.status-active { color:#1e7042; background:#eaf6ee; border-color:#d6ebdc; }
+.status-inactive { color:#a7373d; background:#fff1f1; border-color:#f3dddd; }
+.delete-btn { color:#a7373d; background:#fff; border-color:#f0d8da; }
+.delete-btn:hover { background:#fff1f1; border-color:#eabec1; }
+.edit-btn { color:#5c3288; background:#f4eff9; border-color:#e6dced; }
+.edit-btn:hover { background:#ece3f5; border-color:#d9c9e8; }
+.edit-dialog { width:min(480px,calc(100% - 28px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto; color:#282333; background:#fff; border:1px solid #eee9f2; border-radius:18px; box-shadow:0 20px 60px rgba(35,20,50,.24); }
+.edit-dialog::backdrop { background:rgba(34,22,45,.5); }
+.edit-dialog form { padding:20px; }
+.edit-dialog h2 { margin:0 0 5px; font-size:19px; }
+.edit-dialog p { margin:0 0 16px; color:#777180; font-size:12px; line-height:1.5; }
+.edit-dialog .input-group { margin-bottom:13px; }
+.dialog-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:16px; }
+.dialog-actions button { min-height:40px; padding:0 14px; border:0; border-radius:10px; font-size:12px; font-weight:750; cursor:pointer; }
+.dialog-cancel { color:#5d5667; background:#f1eff4; }
+.dialog-save { color:#fff; background:#7046a5; }
+.dialog-message { min-height:18px; margin-top:8px !important; color:#b83c42 !important; }
+.pagination { display:flex; justify-content:center; align-items:center; gap:8px; margin-top:16px; }
+.pagination button { width:34px; height:32px; color:#fff; background:#7046a5; border:0; border-radius:8px; font-weight:700; cursor:pointer; }
+.pagination button:disabled { opacity:.4; cursor:not-allowed; }
+.page-info,.results-info { color:#777180; font-size:11px; font-weight:700; text-align:center; }
+#loadingState,#errorState { display:none; padding:24px; text-align:center; color:#777180; font-size:13px; font-weight:700; }
+#errorState { color:#b83c42; }
+.empty-state { padding:28px 18px; color:#777180; background:#fff; border:1px dashed #ded5e8; border-radius:14px; font-size:13px; text-align:center; }
+@media(max-width:520px) {
+    .manage-intro { align-items:flex-start; flex-wrap:wrap; }
+    .add-link { margin-left:52px; }
+    .student-card { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:11px; padding:15px; }
+    .student-card .avatar { width:46px; height:46px; font-size:17px; }
+    .student-card .name { font-size:15px; }
+    .student-card .meta { gap:4px 10px; font-size:12px; }
+    .card-actions { grid-column:2; justify-content:flex-start; flex-wrap:wrap; margin-top:1px; }
+    .status-toggle-btn,.delete-btn { min-height:34px; padding:0 11px; }
 }
-.top-card-icon {
-    width: 46px; height: 46px; border-radius: 8px; background: #b384dd;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.top-card-icon svg { width: 24px; height: 24px; stroke: white; }
-.top-card-text .title { color: var(--purple-light); font-weight: 800; font-size: 14px; }
-.top-card-text .sub { color: #a4a0a0; font-size: 11px; font-weight: 600; }
-
-.search-wrap { position: relative; margin-bottom: 16px; }
-.search-wrap input {
-    width: 100%; height: 42px; padding: 0 14px 0 40px; border: 1px solid var(--border-gray);
-    border-radius: 10px; font-size: 13px; font-weight: 600; outline: none;
-}
-.search-wrap input:focus { border-color: var(--purple-mid); }
-.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; stroke: #a39898; }
-
-.student-card {
-    border: 1px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 12px;
-    display: flex; justify-content: space-between; gap: 10px; align-items: center;
-    background: white;
-}
-.student-card .avatar {
-    width: 38px; height: 38px; border-radius: 50%; background: #8b93e0;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.student-card .avatar svg { width: 20px; height: 20px; stroke: white; fill: white; }
-.student-card .info { flex: 1; min-width: 0; }
-.student-card .name { font-weight: 800; font-size: 14px; color: #111; margin-bottom: 2px; }
-.student-card .sid { font-size: 11px; font-weight: 700; color: var(--purple-light); }
-.student-card .course { font-size: 12px; color: #666; margin-top: 2px; }
-.student-card .right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
-.status-toggle-btn {
-    border: none; cursor: pointer; font-size: 10px; font-weight: 800; border-radius: 5px;
-    padding: 4px 10px;
-}
-.delete-btn { background: #fde8e8; color: #dc2626; border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
-
-.pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
-.pagination button {
-    background: var(--purple-mid); color: white; border: none; border-radius: 5px;
-    width: 32px; height: 29px; font-weight: 700; cursor: pointer;
-}
-.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
-.pagination .page-info { color: var(--purple-light); font-size: 13px; font-weight: 700; margin: 0 4px; }
-.results-info { text-align: center; color: #92649e; font-size: 11px; font-weight: 700; margin-top: 10px; }
-
-#loadingState, #errorState { text-align: center; color: var(--gray-text); font-size: 13px; font-weight: 700; padding: 30px; display: none; }
-#errorState { color: #dc2626; }
 </style>
-  <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
 <div class="phone-frame">
-    <div class="top-bar">
-        <a href="admin-dashboard.html" class="back-link">&larr;</a>
-        <h1>Student Status</h1>
-    </div>
-
-    <div class="content">
-        <a href="add-student.html" class="top-card" style="text-decoration:none;">
-            <div class="top-card-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
-            </div>
-            <div class="top-card-text">
-                <div class="title">Add Student</div>
-                <div class="sub">create a new student account</div>
-            </div>
-        </a>
-
-        <div class="search-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="searchInput" placeholder="Search students...">
-        </div>
-
-        <div id="studentRows"></div>
-
-        <div id="loadingState">Loading students...</div>
-        <div id="errorState">Could not load students.</div>
-
-        <div class="results-info" id="resultsInfo"></div>
-        <div class="pagination" id="pagination"></div>
-    </div>
+    <header class="top-bar">
+        <a href="admin-dashboard.html" id="backLink" class="back-link" aria-label="Back to admin dashboard">&larr;</a>
+        <h1>Manage Students</h1>
+    </header>
+    <main class="content">
+        <section class="manage-intro" aria-label="Student account tools">
+            <span class="intro-icon" aria-hidden="true">S</span>
+            <div style="flex:1"><strong>Student accounts</strong><small>Edit student details and passwords, manage access, or remove an account.</small></div>
+            <a class="add-link" href="add-student.html">+ Add</a>
+        </section>
+        <label class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+            <input id="searchInput" type="search" placeholder="Search name, student ID, or email" aria-label="Search students">
+        </label>
+        <div id="studentRows" aria-live="polite"></div>
+        <div id="loadingState" role="status">Loading students...</div>
+        <div id="errorState" role="alert">Could not load student accounts. Please try again.</div>
+        <div class="results-info" id="resultsInfo" aria-live="polite"></div>
+        <nav class="pagination" id="pagination" aria-label="Student pages"></nav>
+    </main>
 </div>
-
+<dialog class="edit-dialog" id="editDialog" aria-labelledby="editTitle">
+    <form id="editForm">
+        <h2 id="editTitle">Edit student account</h2>
+        <p>Update the student’s details or set a new password. Leave the password blank to keep the current one.</p>
+        <div class="input-group"><label for="editFullName">Full name</label><input id="editFullName" name="fullName" autocomplete="name" required></div>
+        <div class="input-group"><label for="editStudentId">Student ID</label><input id="editStudentId" name="studentId" autocomplete="off"></div>
+        <div class="input-group"><label for="editEmail">Email address</label><input id="editEmail" name="email" type="email" autocomplete="email" required></div>
+        <div class="input-group"><label for="editCourse">Course</label><input id="editCourse" name="course"></div>
+        <div class="input-group"><label for="editDepartment">Department</label><input id="editDepartment" name="department"></div>
+        <div class="input-group"><label for="editPassword">New password</label><input id="editPassword" name="password" type="password" minlength="8" autocomplete="new-password"></div>
+        <p class="dialog-message" id="editMessage" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button type="button" class="dialog-cancel" id="cancelEdit">Cancel</button><button type="submit" class="dialog-save" id="saveEdit">Save changes</button></div>
+    </form>
+</dialog>
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-if (!token) {
-    window.location.href = 'admin-login.html';
-} else {
-    fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
-        .then(async (res) => {
-            if (!res.ok) throw new Error();
-            const data = await res.json();
-            if (data.user.role !== 'admin') window.location.href = 'student-dashboard.html';
-        })
-        .catch(() => window.location.href = 'admin-login.html');
-}
-
 const rowsEl = document.getElementById('studentRows');
 const loadingEl = document.getElementById('loadingState');
 const errorEl = document.getElementById('errorState');
 const resultsInfoEl = document.getElementById('resultsInfo');
 const paginationEl = document.getElementById('pagination');
 const searchInput = document.getElementById('searchInput');
-
+const editDialog = document.getElementById('editDialog');
+const editForm = document.getElementById('editForm');
+const editMessage = document.getElementById('editMessage');
+const saveEditButton = document.getElementById('saveEdit');
 const PAGE_SIZE = 6;
 let currentPage = 1;
 let currentQuery = '';
-let searchDebounce = null;
+let searchDebounce;
 
-function escapeHtml(str) {
+function escapeHtml(value) {
     const div = document.createElement('div');
-    div.textContent = str ?? '';
+    div.textContent = value ?? '';
     return div.innerHTML;
 }
-
+function redirectForRole(role) {
+    if (role === 'admin') return false;
+    window.location.href = role === 'instructor' ? 'instructor-dashboard.html' : 'student-dashboard.html';
+    return true;
+}
 async function loadStudents() {
     loadingEl.style.display = 'block';
     errorEl.style.display = 'none';
     rowsEl.innerHTML = '';
-
     try {
         const params = new URLSearchParams({ page: currentPage, pageSize: PAGE_SIZE });
         if (currentQuery) params.set('q', currentQuery);
-
-        const res = await fetch(`/api/students?${params.toString()}`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
-        if (!res.ok) throw new Error();
-
-        const data = await res.json();
+        const response = await fetch(`/api/students?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error();
+        const data = await response.json();
         renderRows(data.students);
         renderPagination(data.total, data.page, data.pageSize);
-    } catch (err) {
+    } catch (_) {
         errorEl.style.display = 'block';
     } finally {
         loadingEl.style.display = 'none';
     }
 }
-
 function renderRows(students) {
-    if (students.length === 0) {
-        rowsEl.innerHTML = '<div style="padding:24px; text-align:center; color:#aaa; font-size:13px; font-weight:700;">No students found.</div>';
+    if (!students.length) {
+        rowsEl.innerHTML = '<div class="empty-state">No students found. Try another search or add a student account.</div>';
         return;
     }
-
-    rowsEl.innerHTML = students.map((s) => `
-        <div class="student-card" data-id="${s.id}">
-            <div class="avatar">
-                <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.9-2.2 4.9-4.9S14.7 2.2 12 2.2 7.1 4.4 7.1 7.1 9.3 12 12 12zm0 2.2c-3.3 0-9.8 1.6-9.8 4.9v2.7h19.6v-2.7c0-3.3-6.5-4.9-9.8-4.9z"/></svg>
-            </div>
+    rowsEl.innerHTML = students.map((student) => `
+        <article class="student-card" data-id="${student.id}">
+            <div class="avatar" aria-hidden="true">${escapeHtml((student.full_name || 'S').trim().charAt(0).toUpperCase())}</div>
             <div class="info">
-                <div class="name">${escapeHtml(s.full_name || '(no name)')}</div>
-                <div class="sid">${escapeHtml(s.student_id || 'No ID')}</div>
-                <div class="course">${escapeHtml(s.course || '—')}</div>
+                <div class="identity"><div class="name">${escapeHtml(student.full_name || '(no name)')}</div><span class="role-tag">STUDENT</span></div>
+                <div class="meta">
+                    <span class="meta-item">${escapeHtml(student.email)}</span>
+                    <span class="meta-item"><span class="meta-label">ID</span>${escapeHtml(student.student_id || 'Not set')}</span>
+                    ${student.course ? `<span class="meta-item"><span class="meta-label">Course</span>${escapeHtml(student.course)}</span>` : ''}
+                    ${student.department ? `<span class="meta-item"><span class="meta-label">Department</span>${escapeHtml(student.department)}</span>` : ''}
+                </div>
             </div>
-            <div class="right">
-                <button class="status-toggle-btn ${s.status === 'active' ? 'status-active' : 'status-inactive'}" data-status="${s.status}" aria-label="${s.status === 'active' ? 'Deactivate' : 'Activate'} ${escapeHtml(s.full_name || 'student')} account" title="Click to ${s.status === 'active' ? 'deactivate' : 'activate'} this account">${escapeHtml(s.status)}</button>
-                <button class="delete-btn">Delete</button>
+            <div class="card-actions">
+                <button type="button" class="status-toggle-btn edit-btn">Edit</button>
+                <button type="button" class="status-toggle-btn ${student.status === 'active' ? 'status-active' : 'status-inactive'}" data-status="${student.status}" aria-label="${student.status === 'active' ? 'Deactivate' : 'Activate'} ${escapeHtml(student.full_name || 'student')} account">${escapeHtml(student.status)}</button>
+                <button type="button" class="delete-btn">Delete</button>
             </div>
-        </div>
-    `).join('');
-
-    rowsEl.querySelectorAll('.status-toggle-btn').forEach((btn) => {
-        btn.addEventListener('click', () => toggleStatus(btn));
-    });
-    rowsEl.querySelectorAll('.delete-btn').forEach((btn) => {
-        btn.addEventListener('click', () => deleteStudent(btn));
-    });
+        </article>`).join('');
+    rowsEl.querySelectorAll('.edit-btn').forEach((button, index) => button.addEventListener('click', () => openEdit(students[index])));
+    rowsEl.querySelectorAll('.status-toggle-btn:not(.edit-btn)').forEach((button) => button.addEventListener('click', () => toggleStatus(button)));
+    rowsEl.querySelectorAll('.delete-btn').forEach((button) => button.addEventListener('click', () => deleteStudent(button)));
 }
-
-async function toggleStatus(btn) {
-    const row = btn.closest('.student-card');
-    const id = row.dataset.id;
-    const newStatus = btn.dataset.status === 'active' ? 'inactive' : 'active';
-
-    btn.disabled = true;
-    const previousText = btn.textContent;
-    btn.textContent = 'Saving...';
+function openEdit(student) {
+    editForm.dataset.studentId = student.id;
+    editForm.elements.fullName.value = student.full_name || '';
+    editForm.elements.studentId.value = student.student_id || '';
+    editForm.elements.email.value = student.email || '';
+    editForm.elements.course.value = student.course || '';
+    editForm.elements.department.value = student.department || '';
+    editForm.elements.password.value = '';
+    editMessage.textContent = '';
+    editDialog.showModal();
+}
+document.getElementById('cancelEdit').addEventListener('click', () => editDialog.close());
+editForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    editMessage.textContent = '';
+    saveEditButton.disabled = true;
+    saveEditButton.textContent = 'Saving…';
+    const changes = {
+        fullName: editForm.elements.fullName.value.trim(),
+        studentId: editForm.elements.studentId.value.trim(),
+        email: editForm.elements.email.value.trim(),
+        course: editForm.elements.course.value.trim(),
+        department: editForm.elements.department.value.trim()
+    };
+    if (editForm.elements.password.value) changes.password = editForm.elements.password.value;
     try {
-        const res = await fetch(`/api/students/${id}`, {
+        const response = await fetch(`/api/students/${editForm.dataset.studentId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ status: newStatus })
+            body: JSON.stringify(changes)
         });
-        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Could not update status.');
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not update this student account.');
+        editDialog.close();
         await loadStudents();
-    } catch (err) {
-        alert(err.message || 'Could not update status.');
-        btn.disabled = false;
-        btn.textContent = previousText;
+    } catch (error) {
+        editMessage.textContent = error.message || 'Could not update this student account.';
+    } finally {
+        saveEditButton.disabled = false;
+        saveEditButton.textContent = 'Save changes';
     }
-}
-
-async function deleteStudent(btn) {
-    const row = btn.closest('.student-card');
-    const id = row.dataset.id;
-
-    btn.disabled = true;
-    btn.textContent = 'Deleting...';
+});
+async function toggleStatus(button) {
+    const card = button.closest('.student-card');
+    const status = button.dataset.status === 'active' ? 'inactive' : 'active';
+    button.disabled = true;
     try {
-        const res = await fetch(`/api/students/${id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
+        const response = await fetch(`/api/students/${card.dataset.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ status })
         });
-        if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
-        if (!res.ok) throw new Error();
-        loadStudents();
-    } catch (err) {
-        alert('Could not delete this account.');
-        btn.disabled = false;
-        btn.textContent = 'Delete';
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error(data.error || 'Could not update account status.');
+        await loadStudents();
+    } catch (error) {
+        window.alert(error.message || 'Could not update account status.');
+        button.disabled = false;
     }
 }
-
-function renderPagination(total, page, pageSize) {
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
-    const end = Math.min(total, page * pageSize);
-    resultsInfoEl.textContent = `Showing ${start} to ${end} of ${total} students`;
-
-    let html = `<button id="prevBtn" ${page <= 1 ? 'disabled' : ''}>&lt;</button>`;
-    html += `<span class="page-info">${page} / ${totalPages}</span>`;
-    html += `<button id="nextBtn" ${page >= totalPages ? 'disabled' : ''}>&gt;</button>`;
-    paginationEl.innerHTML = html;
-
-    document.getElementById('prevBtn').addEventListener('click', () => {
-        if (currentPage > 1) { currentPage--; loadStudents(); }
-    });
-    document.getElementById('nextBtn').addEventListener('click', () => {
-        if (currentPage < totalPages) { currentPage++; loadStudents(); }
-    });
+async function deleteStudent(button) {
+    const card = button.closest('.student-card');
+    button.disabled = true;
+    button.textContent = 'Deleting...';
+    try {
+        const response = await fetch(`/api/students/${card.dataset.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (response.status === 401 || response.status === 403) { window.location.href = 'admin-login.html'; return; }
+        if (!response.ok) throw new Error();
+        await loadStudents();
+    } catch (_) {
+        window.alert('Could not delete this student account.');
+        button.disabled = false;
+        button.textContent = 'Delete';
+    }
 }
-
+function renderPagination(total, page, pageSize) {
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const first = total ? (page - 1) * pageSize + 1 : 0;
+    resultsInfoEl.textContent = `Showing ${first} to ${Math.min(total, page * pageSize)} of ${total} students`;
+    paginationEl.innerHTML = `<button id="prevBtn" aria-label="Previous page" ${page <= 1 ? 'disabled' : ''}>&lt;</button><span class="page-info">${page} / ${pageCount}</span><button id="nextBtn" aria-label="Next page" ${page >= pageCount ? 'disabled' : ''}>&gt;</button>`;
+    document.getElementById('prevBtn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; loadStudents(); } });
+    document.getElementById('nextBtn').addEventListener('click', () => { if (currentPage < pageCount) { currentPage++; loadStudents(); } });
+}
 searchInput.addEventListener('input', () => {
     clearTimeout(searchDebounce);
-    searchDebounce = setTimeout(() => {
-        currentQuery = searchInput.value.trim();
-        currentPage = 1;
-        loadStudents();
-    }, 300);
+    searchDebounce = setTimeout(() => { currentQuery = searchInput.value.trim(); currentPage = 1; loadStudents(); }, 250);
 });
-
-loadStudents();
+async function initialize() {
+    if (!token) { window.location.href = 'admin-login.html'; return; }
+    try {
+        const response = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (redirectForRole(data.user.role)) return;
+        await loadStudents();
+    } catch (_) {
+        window.location.href = 'admin-login.html';
+    }
+}
+initialize();
 </script>
 </body>
 </html>
