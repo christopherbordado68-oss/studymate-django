@@ -532,15 +532,30 @@ def notes_list_create(request):
     return Response({'note': serialize_note(note)}, status=201)
 
 
-@api_view(['DELETE'])
+@api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def note_detail(request, note_id):
     try:
         note = Note.objects.get(id=note_id, user=request.user)
     except (Note.DoesNotExist, ValueError):
         return Response({'error': 'Note not found'}, status=404)
-    note.delete()
-    return Response({'message': 'Note deleted'})
+    if request.method == 'DELETE':
+        note.delete()
+        return Response({'message': 'Note deleted'})
+
+    if 'title' in request.data:
+        title = (request.data.get('title') or '').strip()
+        if not title:
+            return Response({'error': 'Title is required'}, status=400)
+        if len(title) > 255:
+            return Response({'error': 'Title must be 255 characters or fewer'}, status=400)
+        note.title = title
+    if 'content' in request.data:
+        note.content = request.data.get('content') or ''
+    if 'category' in request.data:
+        note.category = ((request.data.get('category') or '').strip() or 'General')[:100]
+    note.save()
+    return Response({'note': serialize_note(note)})
 
 
 # ---- Assignments ----

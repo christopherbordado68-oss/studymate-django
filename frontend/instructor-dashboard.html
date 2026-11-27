@@ -46,7 +46,7 @@
     </main>
 </div>
 <div id="loadingState">Checking session...</div>
-<div id="errorState">Could not verify your session. Redirecting to login...</div>
+<div id="errorState" role="alert" hidden>Could not verify your session. Redirecting to login...</div>
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 const loadingEl = document.getElementById('loadingState');

@@ -376,6 +376,13 @@ class AnnouncementScheduleNoteTests(StudyMateTestCase):
         self.assertEqual(outsider.delete(f'/api/notes/{note_id}').status_code, 404)
         self.assertTrue(Note.objects.filter(id=note_id).exists())
 
+        self.assertEqual(outsider.patch(f'/api/notes/{note_id}', {'title': 'Hacked'}, format='json').status_code, 404)
+        self.assertEqual(student.patch(f'/api/notes/{note_id}', {'title': ''}, format='json').status_code, 400)
+        edited = student.patch(f'/api/notes/{note_id}', {'title': 'Chapter 1 (revised)', 'content': '<b>Updated</b>'}, format='json')
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(Note.objects.get(id=note_id).title, 'Chapter 1 (revised)')
+        self.assertEqual(Note.objects.get(id=note_id).content, '<b>Updated</b>')
+
         self.assertEqual(student.delete(f'/api/notes/{note_id}').status_code, 200)
 
 

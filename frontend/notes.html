@@ -434,7 +434,6 @@
 </div>
 
 <script>
-  const STORAGE_KEY = "studymate-notes";
   const COLORS = [
     { main: "#275de5", tile: "#1269eb" },
     { main: "#773dbe", tile: "#6315c3" },
@@ -448,26 +447,41 @@
   const titleInput = document.getElementById("noteTitle");
   const editor     = document.getElementById("noteBody");
   const deleteBtn  = document.getElementById("deleteBtn");
+  const saveBtn    = document.getElementById("saveBtn");
 
-  // Starter notes from the design (you can edit or delete them)
-  const SEED = [
-    { id: 1, title: "System Analysis Notes", color: 0, date: "2026-08-18",
-      body: "Key concepts, data flow, process flow." },
-    { id: 2, title: "Study Reminders", color: 1, date: "2026-08-18",
-      body: "Review for HCI 2<br>Finish Appdev application.<br>Quiz for PT on friday" },
-    { id: 3, title: "Projects", color: 2, date: "2026-08-18",
-      body: "Install Oracle Virtual Box take a screenshot an pass it in saturday" }
-  ];
+  // Notes are stored on the server per account, so they follow the student
+  // across devices and are never visible to other accounts on this browser.
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  if (!token) window.location.href = "login.html";
 
-  let notes;
-  try { notes = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-  if (!Array.isArray(notes)) notes = SEED;
-
+  let notes = [];
+  let loadError = "";
   let editingId = null;
 
-  function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); }
-    catch (e) { alert("Couldn't save. The note may be too large (try smaller images)."); }
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(options.headers || {}) }
+    });
+    if (res.status === 401) { window.location.href = "login.html"; throw new Error("Your session has ended. Please log in again."); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+
+  function toNote(item) {
+    return { id: item.id, title: item.title, body: item.content || "", color: item.id % COLORS.length, date: item.created_at };
+  }
+
+  async function loadNotes() {
+    notesList.innerHTML = '<div class="empty">Loading your notes...</div>';
+    try {
+      notes = (await api("/api/notes")).notes.map(toNote);
+      loadError = "";
+    } catch (e) {
+      loadError = e.message;
+    }
+    renderList();
   }
 
   function show(name) {
@@ -482,14 +496,7 @@
     return tmp.textContent.trim().replace(/\n{2,}/g, "\n");
   }
   function formatDate(iso) {
-    const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  }
-  function todayISO() {
-    const d = new Date();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return d.getFullYear() + "-" + m + "-" + day;
+    return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   }
 
   const TILE_ICON = `
@@ -505,6 +512,18 @@
       !q || n.title.toLowerCase().includes(q) || plainText(n.body).toLowerCase().includes(q));
 
     notesList.innerHTML = "";
+
+    if (loadError) {
+      notesList.innerHTML = '<div class="empty"><strong>Could not load notes</strong></div>';
+      const msg = document.createElement("span");
+      msg.textContent = loadError + " ";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Try again";
+      retry.addEventListener("click", loadNotes);
+      notesList.firstChild.append(msg, retry);
+      return;
+    }
 
     if (!shown.length) {
       notesList.innerHTML = q
@@ -610,43 +629,58 @@
   });
 
   /* ---------- Save / cancel / delete ---------- */
-  document.getElementById("saveBtn").addEventListener("click", () => {
-    const title = titleInput.value.trim() || "Untitled";
+  saveBtn.addEventListener("click", async () => {
+    const title = titleInput.value.trim();
     const body  = editor.innerHTML.trim();
-
-    if (editingId !== null) {
-      const n = notes.find(n => n.id === editingId);
-      n.title = title; n.body = body;
-    } else {
-      notes.unshift({
-        id: Date.now(),
-        title, body,
-        color: notes.length % COLORS.length,
-        date: todayISO()
-      });
+    if (!title) {
+      alert("Add a title before saving the note.");
+      titleInput.focus();
+      return;
     }
-    persist();
-    searchInput.value = "";
-    renderList();
-    show("list");
+
+    saveBtn.disabled = true;
+    try {
+      if (editingId !== null) {
+        const { note } = await api(`/api/notes/${editingId}`, { method: "PATCH", body: JSON.stringify({ title, content: body }) });
+        notes = notes.map(n => n.id === editingId ? toNote(note) : n);
+      } else {
+        const { note } = await api("/api/notes", { method: "POST", body: JSON.stringify({ title, content: body }) });
+        notes.unshift(toNote(note));
+      }
+      searchInput.value = "";
+      renderList();
+      show("list");
+    } catch (e) {
+      alert("Your note was not saved. " + e.message);
+    } finally {
+      saveBtn.disabled = false;
+    }
   });
 
   document.getElementById("cancelBtn").addEventListener("click", () => show("list"));
   document.getElementById("backBtn").addEventListener("click", () => show("list"));
 
-  deleteBtn.addEventListener("click", () => {
+  deleteBtn.addEventListener("click", async () => {
     if (editingId === null) return;
-    notes = notes.filter(n => n.id !== editingId);
-    persist();
-    renderList();
-    show("list");
+    if (!confirm("Delete this note? This cannot be undone.")) return;
+    deleteBtn.disabled = true;
+    try {
+      await api(`/api/notes/${editingId}`, { method: "DELETE" });
+      notes = notes.filter(n => n.id !== editingId);
+      renderList();
+      show("list");
+    } catch (e) {
+      alert("The note was not deleted. " + e.message);
+    } finally {
+      deleteBtn.disabled = false;
+    }
   });
 
   /* ---------- List actions ---------- */
   document.getElementById("createBtn").addEventListener("click", () => openEditor(null));
   searchInput.addEventListener("input", renderList);
 
-  renderList();
+  if (token) loadNotes().then(() => { if (location.hash === "#new") openEditor(null); });
 </script>
 </body>
 </html>
