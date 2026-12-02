@@ -20,7 +20,7 @@ ALLOWED_HOSTS = ['*']
 # Where the existing HTML/CSS/JS frontend files live. They're served as-is,
 # unchanged from the Node version, so no frontend rewrite was needed.
 FRONTEND_DIR = BASE_DIR / 'frontend'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 MEDIA_URL = '/media/'
 
 INSTALLED_APPS = [
@@ -70,7 +70,7 @@ WSGI_APPLICATION = 'studymate.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'users.db',
+        'NAME': os.environ.get('DATABASE_PATH', BASE_DIR / 'users.db'),
     }
 }
 

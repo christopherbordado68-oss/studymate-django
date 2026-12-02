@@ -141,19 +141,39 @@ def serialize_schedule_item(s):
 @authentication_classes([])
 @permission_classes([AllowAny])
 def register(request):
-    email = (request.data.get('email') or '').strip()
-    password = request.data.get('password') or ''
+    """Student self-registration from the student login page.
 
-    if not email or not password:
-        return Response({'error': 'Email and password are required'}, status=400)
+    The role is always forced to 'student' — staff accounts are only created
+    by an admin (or the create_admin command).
+    """
+    data = request.data
+    full_name = (data.get('fullName') or '').strip()
+    student_id = (data.get('studentId') or '').strip()
+    email = (data.get('email') or '').strip().lower()
+    password = data.get('password') or ''
+    course = (data.get('course') or '').strip()
+    department = (data.get('department') or '').strip()
+
+    if not full_name or not student_id or not email or not password:
+        return Response({'error': 'Full name, Student ID, email, and password are required'}, status=400)
+    if len(full_name) > 255 or len(student_id) > 50 or len(course) > 100 or len(department) > 150:
+        return Response({'error': 'One or more fields are too long'}, status=400)
+    if '@' in student_id or ' ' in student_id:
+        return Response({'error': 'Student ID cannot contain spaces or @'}, status=400)
     if not is_valid_email(email):
         return Response({'error': 'Enter a valid email address'}, status=400)
     if len(password) < 8:
         return Response({'error': 'Password must be at least 8 characters'}, status=400)
-    if User.objects.filter(email=email.lower()).exists():
+    if User.objects.filter(email=email).exists():
         return Response({'error': 'An account with that email already exists'}, status=status.HTTP_409_CONFLICT)
+    if User.objects.filter(role='student', student_id=student_id).exists():
+        return Response({'error': 'That Student ID is already registered'}, status=status.HTTP_409_CONFLICT)
 
-    user = User.objects.create_user(email=email.lower(), password=password, role='student')
+    user = User.objects.create_user(
+        email=email, password=password, role='student', status='active',
+        full_name=full_name, student_id=student_id,
+        course=course or None, department=department or None,
+    )
     token = make_token(user)
     return Response({'token': token, 'user': user_public(user)}, status=201)
 
@@ -690,20 +710,38 @@ def _save_class_section(request, section):
     current = ClassSection.objects.select_related('instructor').prefetch_related('students').get(pk=current.pk)
     return Response({'class': serialize_class_section(current)}, status=201 if request.method == 'POST' else 200)
 
+def visible_assignments(user):
+    """Assignments a student or instructor should see, or None for other roles."""
+    # Official staff assignments are visible to students. Staff only see
+    # assignments they own in their management view.
+    if user.role == 'student':
+        return Assignment.objects.filter(user__role__in=('admin', 'instructor')).filter(
+            Q(is_school_wide=True) | Q(target_sections__students=user)
+        ).distinct()
+    if user.role == 'instructor':
+        return Assignment.objects.filter(user=user)
+    return None
+
+
+def visible_schedule_items(user):
+    """Schedule items a student or instructor should see, or None for other roles."""
+    if user.role == 'student':
+        return ScheduleItem.objects.filter(
+            Q(class_section__isnull=True) | Q(class_section__students=user)
+        ).distinct().select_related('class_section')
+    if user.role == 'instructor':
+        return ScheduleItem.objects.filter(created_by=user).select_related('class_section')
+    return None
+
+
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def assignments_list_create(request):
     if request.method == 'GET':
-        # Official staff assignments are visible to students. Staff only see
-        # assignments they own in their management view.
-        if request.user.role == 'student':
-            items = Assignment.objects.filter(user__role__in=('admin', 'instructor')).filter(
-                Q(is_school_wide=True) | Q(target_sections__students=request.user)
-            ).distinct().prefetch_related('target_sections', 'target_sections__students')
-        elif request.user.role == 'instructor':
-            items = Assignment.objects.filter(user=request.user).prefetch_related('target_sections', 'target_sections__students')
-        else:
+        items = visible_assignments(request.user)
+        if items is None:
             return Response({'error': 'Student or instructor access required'}, status=403)
+        items = items.prefetch_related('target_sections', 'target_sections__students')
         own_submissions = {
             item.assignment_id: item
             for item in AssignmentSubmission.objects.filter(student=request.user, assignment__in=items)
@@ -951,15 +989,9 @@ def notifications(request):
 @permission_classes([IsAuthenticated])
 def schedule_list_create(request):
     if request.method == 'GET':
-        if request.user.role == 'student':
-            items = ScheduleItem.objects.filter(
-                Q(class_section__isnull=True) | Q(class_section__students=request.user)
-            ).distinct()
-        elif request.user.role == 'instructor':
-            items = ScheduleItem.objects.filter(created_by=request.user)
-        else:
+        items = visible_schedule_items(request.user)
+        if items is None:
             return Response({'error': 'Student or instructor access required'}, status=403)
-        items = items.select_related('class_section')
         return Response({'items': [serialize_schedule_item(s) for s in items]})
 
     if not IsInstructor().has_permission(request, None):
@@ -994,3 +1026,51 @@ def schedule_detail(request, item_id):
         return Response({'error': 'Schedule item not found'}, status=404)
     item.delete()
     return Response({'message': 'Schedule item deleted'})
+
+
+# ---- Calendar integration (Google Calendar / Outlook / Apple Calendar) ----
+
+def _calendar_links(request, user):
+    feed_path = f'/api/calendar/{user.calendar_token}.ics'
+    feed_url = request.build_absolute_uri(feed_path)
+    webcal_url = 'webcal://' + feed_url.split('://', 1)[1]
+    return {
+        'feed_url': feed_url,
+        'webcal_url': webcal_url,
+        'download_url': f'{feed_path}?download=1',
+        'google_url': 'https://calendar.google.com/calendar/r?' + urlencode({'cid': webcal_url}),
+        'outlook_url': 'https://outlook.live.com/calendar/0/addfromweb?' + urlencode({'url': feed_url, 'name': 'Study Mate'}),
+    }
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def calendar_link(request):
+    """GET returns the user's private calendar links; POST issues a new secret
+    (revoking any link that was shared before)."""
+    user = request.user
+    if user.role not in ('student', 'instructor'):
+        return Response({'error': 'Student or instructor access required'}, status=403)
+    if request.method == 'POST' or not user.calendar_token:
+        user.calendar_token = secrets.token_urlsafe(32)
+        user.save(update_fields=['calendar_token'])
+    return Response(_calendar_links(request, user))
+
+
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def calendar_feed(request, token):
+    from django.http import HttpResponse
+    from .calendar_feed import build_calendar
+
+    user = User.objects.filter(calendar_token=token).first() if token else None
+    if user is None or user.role not in ('student', 'instructor') or user.status != 'active':
+        return Response({'error': 'Calendar not found'}, status=404)
+    assignments = visible_assignments(user).exclude(due_date__isnull=True).exclude(due_date='')
+    body = build_calendar(user, assignments, visible_schedule_items(user))
+    response = HttpResponse(body, content_type='text/calendar; charset=utf-8')
+    response['Cache-Control'] = 'private, max-age=300'
+    if request.query_params.get('download'):
+        response['Content-Disposition'] = 'attachment; filename="studymate-calendar.ics"'
+    return response

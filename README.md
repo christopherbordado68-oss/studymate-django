@@ -74,13 +74,31 @@ studymate-django/
    ```
    This creates a demo admin, two instructors, four students, two class sections, and sample assignments, announcements, and schedule items. All demo accounts share one password, saved in `demo-accounts.txt` (excluded from git). Running it again reuses the same records and password.
 
+## Run with Docker (local demo)
+
+Docker packages the app and its Python dependencies into an image, then runs that image in a container. Install Docker Desktop first, then open a terminal in this folder (the one containing `manage.py`).
+
+1. If you have not created `.env` yet, copy `.env.example` to `.env` and replace the two secret placeholders with different random values. Keep `.env` private.
+2. Build the image and start the app:
+   ```bash
+   docker compose up --build
+   ```
+   The first start creates or updates the database automatically. Leave this terminal open while using the app.
+3. Open `http://localhost:8000/login.html` in your browser. Admins and instructors use `http://localhost:8000/admin-login.html`.
+4. To load sample accounts and school data, open a second terminal in this folder and run:
+   ```bash
+   docker compose exec web python manage.py seed_demo
+   ```
+   The sign-in details are written inside the running container to `/app/demo-accounts.txt`. Keep them private. To read them in the terminal, run `docker compose exec web cat /app/demo-accounts.txt`.
+5. Stop the app with `Ctrl+C`. Start it again later with `docker compose up`.
+
+The database and uploaded files are kept in the Docker volume named `studymate_data`. To remove that data as well as stop the app, run `docker compose down --volumes`.
+
+This Docker setup is for local development and class demos. It uses Django's development server and serves frontend files with Django's development static file handler, so it is not ready for a public production deployment.
+
 ## Everything else
 
 Notes, Assignments, Announcements, Class Schedule, password reset (emails the link when SMTP is configured; in development, the reset link is also shown in the app and printed to the server terminal), search + pagination on the student list — all work identically to the Node version. See the endpoints in `portal/views.py` and `portal/urls.py` if you want to see exactly how each one is implemented.
-
-### In-system documentation
-
-Students, instructors, and administrators can open **System documentation** from their dashboard footer. It describes the implemented features, expected results, project scope, and known limitations.
 
 ### Assignment class sections
 
@@ -93,6 +111,11 @@ The Study Mate admin dashboard links to the custom section manager. Django's bui
 http://localhost:8000/django-admin/
 ```
 The `create_admin` command sets both `is_staff=True` and `is_superuser=True`, so admin accounts can use Django Admin and manage models directly. Re-run it with an existing account's email (password is optional) to promote that account and keep its current password.
+
+## Student sign-up and calendar sync
+
+- **Create account**: the student login page links to `register.html`. Students enter their full name, Student ID, email, and password, plus an optional course and department. New accounts are always students; staff accounts are still created only by an admin. After signing up, students can log in with their email or Student ID.
+- **Calendar sync (iCalendar)**: the student dashboard has a *Sync to your calendar* card. It gives each student a private `.ics` link (`/api/calendar/<secret>.ics`) containing their weekly class schedule and assignment due dates, with reminders 15 minutes before class and 1 day before a due date. The link works with Google Calendar, Outlook, and Apple/phone calendars. Clicking **Reset link** issues a new secret and turns off the old link. Feeds stop working for inactive accounts. Google and Outlook fetch the feed from their own servers, so subscribing only works when Study Mate runs on a public address. On `localhost`, use **Download .ics** and import the file.
 
 ## Production notes
 

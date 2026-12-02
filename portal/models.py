@@ -39,6 +39,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     reset_token_hash = models.CharField(max_length=128, blank=True, null=True)
     reset_token_expires = models.BigIntegerField(blank=True, null=True)
+    # Secret for the read-only calendar feed (.ics). Calendar apps cannot send
+    # a Bearer token, so the feed URL itself carries this random value.
+    calendar_token = models.CharField(max_length=64, unique=True, blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)

@@ -428,9 +428,79 @@ class AccessControlTests(StudyMateTestCase):
         self.assertEqual(instructor.post(f'/api/assignments/1/submission', {'response': 'x'}, format='multipart').status_code, 403)
 
     def test_registration_cannot_create_staff_accounts(self):
-        response = APIClient().post('/api/register', {'email': 'sneaky@example.com', 'password': PASSWORD, 'role': 'admin'}, format='json')
+        response = APIClient().post('/api/register', {
+            'fullName': 'Sneaky Person', 'studentId': 'TEST-S-9999',
+            'email': 'sneaky@example.com', 'password': PASSWORD, 'role': 'admin',
+        }, format='json')
         self.assertEqual(response.status_code, 201)
         self.assertEqual(User.objects.get(email='sneaky@example.com').role, 'student')
+
+
+class StudentRegistrationTests(StudyMateTestCase):
+    def register(self, **overrides):
+        data = {
+            'fullName': 'Rita Register', 'studentId': 'TEST-S-0500', 'email': 'Rita@Example.com',
+            'password': PASSWORD, 'course': 'BSIT-1', 'department': 'CCS',
+        }
+        data.update(overrides)
+        return APIClient().post('/api/register', data, format='json')
+
+    def test_student_can_create_an_account_and_log_in_with_student_id(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['user']['role'], 'student')
+        user = User.objects.get(email='rita@example.com')
+        self.assertEqual((user.full_name, user.student_id, user.course, user.status),
+                         ('Rita Register', 'TEST-S-0500', 'BSIT-1', 'active'))
+
+        login = APIClient().post('/api/login', {'email': 'TEST-S-0500', 'password': PASSWORD}, format='json')
+        self.assertEqual(login.status_code, 200)
+
+    def test_registration_validates_required_and_duplicate_fields(self):
+        self.assertEqual(self.register(fullName='').status_code, 400)
+        self.assertEqual(self.register(studentId='').status_code, 400)
+        self.assertEqual(self.register(password='short').status_code, 400)
+        self.assertEqual(self.register(email='not-an-email').status_code, 400)
+        self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(self.register(email='new@example.com').status_code, 409)  # same Student ID
+        self.assertEqual(self.register(studentId='TEST-S-0501').status_code, 409)    # same email
+
+
+class CalendarFeedTests(StudyMateTestCase):
+    def test_student_feed_contains_their_due_dates_and_weekly_classes_only(self):
+        self.post_assignment(title='Essay', dueDate='2026-06-01T17:00')
+        self.post_assignment(client=self.client_for(self.other_instructor), title='Ledger', sectionIds=[self.other_section.id])
+        ScheduleItem.objects.create(created_by=self.instructor, class_section=self.section, day='TUESDAY',
+                                    subject='Web Systems 1', start_time='1:00 PM', end_time='2:30 PM')
+
+        link = self.client_for(self.student).get('/api/calendar/link')
+        self.assertEqual(link.status_code, 200)
+        self.assertIn('calendar.google.com', link.data['google_url'])
+
+        feed = APIClient().get(link.data['download_url'])
+        self.assertEqual(feed.status_code, 200)
+        self.assertTrue(feed['Content-Type'].startswith('text/calendar'))
+        body = feed.content.decode()
+        self.assertIn('BEGIN:VCALENDAR', body)
+        self.assertIn('SUMMARY:Due: Essay', body)
+        self.assertIn('DTEND:20260601T170000', body)
+        self.assertNotIn('Ledger', body)
+        self.assertIn('RRULE:FREQ=WEEKLY;BYDAY=TU', body)
+        self.assertRegex(body, r'DTSTART:\d{8}T130000')
+
+    def test_reset_revokes_old_link_and_inactive_or_unknown_tokens_get_404(self):
+        client = self.client_for(self.student)
+        old = client.get('/api/calendar/link').data['download_url']
+        new = client.post('/api/calendar/link').data['download_url']
+        self.assertNotEqual(old, new)
+        self.assertEqual(APIClient().get(old).status_code, 404)
+        self.assertEqual(APIClient().get(new).status_code, 200)
+
+        self.student.status = 'inactive'
+        self.student.save()
+        self.assertEqual(APIClient().get(new).status_code, 404)
+        self.assertEqual(APIClient().get('/api/calendar/nope.ics').status_code, 404)
+        self.assertEqual(self.client_for(self.admin).get('/api/calendar/link').status_code, 403)
 
 
 class SeedDemoCommandTests(TestCase):

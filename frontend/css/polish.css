@@ -217,6 +217,29 @@ body.dashboard-page {
 .assignment-list-intro strong, .assignment-list-intro small { display: block; }
 .assignment-list-intro strong { color: var(--ink); font-size: 13px; }
 .assignment-list-intro small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.calendar-sync { margin-top: 22px; padding: 20px 22px; background: #fff; border: 1px solid #ece7f0; border-radius: 18px; box-shadow: 0 3px 10px rgba(50, 34, 70, .025); }
+.calendar-sync-head { display: flex; gap: 14px; align-items: flex-start; }
+.calendar-sync-icon { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; color: #39778e; background: #e9f4f6; border-radius: 13px; }
+.calendar-sync-icon svg { width: 22px; height: 22px; }
+.calendar-sync h2 { margin: 0; color: var(--ink); font-size: 15px; letter-spacing: -.02em; }
+.calendar-sync-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.calendar-sync-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.sync-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; color: #533079; background: #f6f1fb; border: 1px solid #e4d9ef; border-radius: 10px; font-size: 12px; font-weight: 750; text-decoration: none; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.sync-btn:hover { background: #efe6f8; border-color: #d4c2e6; }
+.sync-btn.sync-primary { color: #fff; background: #71459d; border-color: #71459d; }
+.sync-btn.sync-primary:hover { background: #5b3483; }
+.sync-btn.sync-quiet { color: #7a6f86; background: #fff; }
+.calendar-sync-link { margin-top: 16px; }
+.calendar-sync-link label { display: block; margin-bottom: 6px; color: var(--ink); font-size: 11px; font-weight: 750; }
+.calendar-sync-row { display: flex; gap: 8px; }
+.calendar-sync-row input { flex: 1; min-width: 0; height: 36px; padding: 0 11px; color: #4d4458; background: #faf8fc; border: 1px solid #eee9f2; border-radius: 10px; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+.calendar-sync-link small { display: block; margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+@media (max-width: 620px) {
+    .calendar-sync { padding: 16px; }
+    .calendar-sync-actions .sync-btn { flex: 1 1 calc(50% - 8px); }
+    .calendar-sync-row { flex-wrap: wrap; }
+    .calendar-sync-row input { flex-basis: 100%; }
+}
 .profile-link { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 16px 18px; color: var(--ink); text-decoration: none; background: #faf8fc; border: 1px solid #eee9f2; border-radius: 16px; transition: border-color .18s ease, background .18s ease; }
 .profile-link:hover { background: #f7f2fb; border-color: #d9c9e8; }
 .profile-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; color: var(--purple); background: #eee7f6; border-radius: 13px; }

@@ -4,22 +4,27 @@
 <link rel="icon" type="image/jpeg" href="/logo.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Create Account</title>
+<title>Study Mate - Create Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-    --ink: #0f1029;
-    --violet: #6d5bff;
-    --violet-2: #9b7bff;
-    --cyan: #4fd1e3;
-    --card-bg: rgba(255, 255, 255, 0.9);
-    --muted: #6b6f8a;
+    --purple-dark: #7c08b2;
+    --purple: #7b0f8c;
+    --purple-mid: #773dbe;
+    --purple-light: #a041d7;
+    --purple-accent: #b459de;
+    --gray-text: #9f8787;
+    --gray-placeholder: #aaa5a5;
+    --border-gray: #afabab;
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: 'Inter', Arial, sans-serif;
 }
 
 html, body {
@@ -28,368 +33,335 @@ html, body {
 
 body {
     min-height: 100vh;
-    background: radial-gradient(ellipse at top, #1c1148 0%, #0f1029 55%, #090816 100%);
+    background: #f3f0f5;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 20px;
+}
+
+.phone-frame {
+    width: 100%;
+    max-width: 402px;
+    min-height: 869px;
+    background: #ffffff;
+    border-radius: 24px;
     overflow: hidden;
     position: relative;
+    box-shadow: 0 20px 50px rgba(124, 8, 178, 0.2);
 }
 
-.aurora {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    filter: blur(70px);
-    opacity: 0.55;
-}
-.aurora span {
-    position: absolute;
-    border-radius: 50%;
-    mix-blend-mode: screen;
-}
-.aurora span:nth-child(1) {
-    width: 420px;
-    height: 420px;
-    left: -100px;
-    top: -80px;
-    background: var(--violet);
-    animation: drift1 16s ease-in-out infinite;
-}
-.aurora span:nth-child(2) {
-    width: 380px;
-    height: 380px;
-    right: -120px;
-    top: 20%;
-    background: var(--cyan);
-    animation: drift2 20s ease-in-out infinite;
-}
-.aurora span:nth-child(3) {
-    width: 340px;
-    height: 340px;
-    left: 20%;
-    bottom: -160px;
-    background: var(--violet-2);
-    animation: drift3 18s ease-in-out infinite;
-}
-
-@keyframes drift1 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(60px, 40px) scale(1.15); }
-}
-@keyframes drift2 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-50px, 60px) scale(1.1); }
-}
-@keyframes drift3 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(40px, -50px) scale(1.2); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .aurora span, .login-box, .login-box > * { animation: none !important; opacity: 1 !important; transform: none !important; }
-}
-
-.login-container {
+.header-image {
     width: 100%;
+    height: 165px;
+    object-fit: cover;
+    display: block;
+}
+
+.content {
+    padding: 0 32px 32px;
+    position: relative;
+}
+
+.logo-wrap {
     display: flex;
     justify-content: center;
-    align-items: center;
+    margin-top: -90px;
+    margin-bottom: 14px;
     position: relative;
-    z-index: 1;
+    z-index: 2;
 }
 
-.login-box {
-    width: 100%;
-    max-width: 420px;
-    background: var(--card-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    padding: 44px 40px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 25px 60px rgba(9, 8, 22, 0.55), 0 0 0 1px rgba(255,255,255,0.03) inset;
-    opacity: 0;
-    transform: translateY(24px);
-    animation: riseIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.logo-wrap img {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 4px 12px rgba(166, 19, 224, 0.3);
 }
 
-@keyframes riseIn {
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.login-box > * {
-    opacity: 0;
-    animation: fadeUp 0.6s ease forwards;
-}
-.login-box h1 { animation-delay: 0.15s; }
-.login-box .subtitle { animation-delay: 0.22s; }
-.login-box form { animation-delay: 0.3s; }
-.login-box .register { animation-delay: 0.45s; }
-
-@keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-h1 {
+h1.brand {
     text-align: center;
-    color: var(--ink);
-    font-size: 30px;
+    color: var(--purple-dark);
+    font-size: 26px;
     font-weight: 800;
-    margin-bottom: 6px;
-    letter-spacing: -0.02em;
-    background: linear-gradient(135deg, var(--ink), var(--violet));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+    letter-spacing: 0.02em;
+}
+
+h2.welcome {
+    text-align: center;
+    color: var(--purple-light);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
 }
 
 .subtitle {
     text-align: center;
-    color: var(--muted);
-    font-size: 15px;
-    margin-bottom: 30px;
-}
-
-.input-group {
-    position: relative;
+    color: var(--gray-text);
+    font-size: 12px;
+    font-weight: 700;
     margin-bottom: 22px;
 }
 
+.input-group {
+    margin-bottom: 18px;
+}
+
 .input-group label {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--purple);
+    font-weight: 700;
+    font-size: 14px;
     margin-bottom: 8px;
-    color: #334155;
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.02em;
+}
+
+.input-group label img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
 }
 
 .input-group input {
     width: 100%;
-    height: 50px;
-    padding: 0 15px;
-    border: 1.5px solid #e1e3f0;
-    border-radius: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--border-gray);
+    border-radius: 6px;
     outline: none;
-    font-size: 15px;
-    background: #fbfbff;
-    color: var(--ink);
-    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+    box-shadow: 0 4px 4px rgba(109, 32, 191, 0.12);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.input-group input:hover {
-    border-color: #c9cbf0;
+.input-group input::placeholder {
+    color: var(--gray-placeholder);
+    font-weight: 700;
 }
 
 .input-group input:focus {
-    border-color: var(--violet);
-    background: #fff;
-    box-shadow: 0 0 0 4px rgba(109, 91, 255, 0.14);
+    border-color: var(--purple-mid);
+    box-shadow: 0 0 0 3px rgba(119, 61, 190, 0.15);
 }
 
-.options {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 26px;
-    font-size: 13.5px;
+#formError {
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 12px;
+    display: none;
 }
 
-.options label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.options input[type="checkbox"] {
-    accent-color: var(--violet);
-    width: 15px;
-    height: 15px;
-    cursor: pointer;
-}
-
-.options a,
-.register a {
-    color: var(--violet);
-    text-decoration: none;
-    font-weight: 600;
-    transition: color 0.2s ease;
-}
-
-.options a:hover,
-.register a:hover {
-    color: var(--violet-2);
-    text-decoration: underline;
-}
-
-button {
+.login-btn {
     width: 100%;
-    height: 50px;
+    max-width: 168px;
+    display: block;
+    margin: 8px auto 0;
+    height: 46px;
+    background: var(--purple-mid);
+    color: white;
     border: none;
     border-radius: 10px;
-    font-size: 16px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.05em;
     cursor: pointer;
-    color: white;
-    background: linear-gradient(135deg, var(--violet), var(--cyan));
-    background-size: 200% 200%;
-    background-position: 0% 50%;
-    box-shadow: 0 10px 25px rgba(109, 91, 255, 0.35);
-    transition: background-position 0.5s ease, transform 0.15s ease, box-shadow 0.25s ease;
-    position: relative;
-    overflow: hidden;
+    transition: background 0.2s ease, transform 0.15s ease;
 }
 
-button:hover {
-    background-position: 100% 50%;
-    box-shadow: 0 14px 32px rgba(109, 91, 255, 0.45);
+.login-btn:hover {
+    background: var(--purple-dark);
     transform: translateY(-1px);
 }
 
-button:active {
-    transform: translateY(0px) scale(0.99);
+.login-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
 }
 
-button::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -60%;
-    width: 40%;
-    height: 100%;
-    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.35), transparent);
-    transform: skewX(-20deg);
-    transition: left 0.6s ease;
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 22px 0;
 }
-button:hover::after {
-    left: 130%;
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-gray);
+}
+
+.divider span {
+    color: #988787;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-btn {
+    width: 100%;
+    max-width: 168px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto;
+    height: 46px;
+    background: var(--purple-mid);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.admin-btn:hover {
+    background: var(--purple-dark);
+    transform: translateY(-1px);
+}
+
+.admin-btn img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.forgot-row {
+    text-align: center;
+    margin-top: 16px;
+}
+
+.forgot-row a {
+    color: var(--purple);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.forgot-row a:hover {
+    text-decoration: underline;
 }
 
 .register {
     text-align: center;
-    margin-top: 26px;
-    color: var(--muted);
-    font-size: 14px;
+    margin-top: 14px;
+    color: var(--gray-text);
+    font-size: 12px;
 }
 
-/* =========================
-   TABLET
-========================= */
-@media (max-width: 768px) {
-    .login-box {
-        max-width: 400px;
-        padding: 38px;
-    }
-    h1 {
-        font-size: 27px;
-    }
+.register a {
+    color: var(--purple-mid);
+    font-weight: 700;
+    text-decoration: none;
 }
 
-/* =========================
-   MOBILE
-========================= */
-@media (max-width: 480px) {
-    body {
-        padding: 15px;
-    }
-    .login-box {
-        padding: 30px 24px;
-        border-radius: 16px;
-    }
-    h1 {
-        font-size: 25px;
-    }
-    .subtitle {
-        font-size: 14px;
-        margin-bottom: 25px;
-    }
-    .input-group {
-        margin-bottom: 18px;
-    }
-    .input-group input {
-        height: 47px;
-        font-size: 14px;
-    }
-    .options {
-        font-size: 12.5px;
-        flex-wrap: wrap;
-    }
-    button {
-        height: 47px;
-        font-size: 15px;
-    }
-    .register {
-        font-size: 13px;
-    }
+.register a:hover {
+    text-decoration: underline;
 }
 
-/* =========================
-   VERY SMALL PHONES
-========================= */
-@media (max-width: 320px) {
-    body {
-        padding: 10px;
-    }
-    .login-box {
-        padding: 26px 18px;
-    }
-    h1 {
-        font-size: 22px;
-    }
-    .options {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+@media (max-width: 420px) {
+    body { padding: 0; }
+    .phone-frame { border-radius: 0; min-height: 100vh; }
 }
+
+.phone-frame { min-height: 0; }
+.logo-wrap { margin-top: -70px; }
+.logo-wrap img { width: 110px; height: 110px; }
+h1.brand { margin-bottom: 6px; }
+.subtitle { margin-bottom: 18px; }
+.input-group { margin-bottom: 14px; }
+.input-group label { font-size: 13px; margin-bottom: 6px; }
+.input-group label .optional { color: var(--gray-placeholder); font-weight: 600; font-size: 11px; }
+.input-group input { height: 44px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hint { margin-top: 5px; color: var(--gray-text); font-size: 11px; font-weight: 600; }
+.terms { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 14px; color: var(--gray-text); font-size: 11.5px; font-weight: 600; line-height: 1.45; cursor: pointer; }
+.terms input { margin-top: 2px; accent-color: var(--purple-mid); }
+.login-btn { max-width: 200px; }
+.register { margin-top: 18px; }
+@media (max-width: 360px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
 </style>
-
   <link rel="stylesheet" href="css/polish.css">
 </head>
-<body>
-<div class="aurora">
-    <span></span>
-    <span></span>
-    <span></span>
-</div>
+<body class="auth-page student-auth-page">
+<div class="phone-frame">
+    <img class="header-image" src="bg.jpg" alt="">
+    <div class="content">
+        <div class="logo-wrap">
+            <img src="logo.jpg" alt="Colegio de Kidapawan logo">
+        </div>
 
-<div class="login-container">
-    <div class="login-box">
-        <h1>Create Account</h1>
-        <p class="subtitle">Sign up to get started</p>
-        <form id="registerForm">
+        <h1 class="brand">STUDY MATE</h1>
+        <h2 class="welcome">Create your account</h2>
+        <p class="subtitle">For students. Use the details from your school records.</p>
+
+        <form id="registerForm" novalidate>
             <div class="input-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" placeholder="you@example.com" required>
+                <label for="fullName">Full name</label>
+                <input type="text" id="fullName" name="fullName" placeholder="e.g. Juan Dela Cruz" autocomplete="name" maxlength="255" required>
             </div>
+
             <div class="input-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="At least 8 characters" required minlength="8">
+                <label for="studentId">Student ID</label>
+                <input type="text" id="studentId" name="studentId" placeholder="e.g. TEST-S-00123" autocomplete="off" maxlength="50" required>
+                <p class="hint">You can sign in with this ID or your email.</p>
             </div>
+
             <div class="input-group">
-                <label for="confirmPassword">Confirm Password</label>
-                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" required minlength="8">
+                <label for="email"><img src="email.jpg" alt=""> Email</label>
+                <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
             </div>
-            <p id="formError" style="color:#dc2626; font-size:13px; margin-bottom:14px; display:none;"></p>
-            <button type="submit" id="submitBtn">Sign Up</button>
+
+            <div class="field-row">
+                <div class="input-group">
+                    <label for="course">Course/Year <span class="optional">(optional)</span></label>
+                    <input type="text" id="course" name="course" placeholder="e.g. BSIT-3" maxlength="100">
+                </div>
+                <div class="input-group">
+                    <label for="department">Department <span class="optional">(optional)</span></label>
+                    <input type="text" id="department" name="department" placeholder="e.g. CCS" maxlength="150">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="password"><img src="password.png" alt=""> Password</label>
+                <input type="password" id="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+            </div>
+
+            <div class="input-group">
+                <label for="confirmPassword"><img src="password.png" alt=""> Confirm password</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required>
+            </div>
+
+            <label class="terms"><input type="checkbox" id="confirmStudent"> I confirm I am a student of Colegio de Kidapawan and the details above are correct.</label>
+
+            <p id="formError" role="alert"></p>
+
+            <button type="submit" class="login-btn" id="submitBtn">CREATE ACCOUNT</button>
         </form>
+
         <p class="register">Already have an account? <a href="login.html">Log in</a></p>
     </div>
 </div>
 
 <script>
-const API_BASE = '';
-
 const form = document.getElementById('registerForm');
 const errorEl = document.getElementById('formError');
 const submitBtn = document.getElementById('submitBtn');
+const value = (id) => document.getElementById(id).value.trim();
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function showError(msg) {
     errorEl.textContent = msg;
@@ -403,23 +375,34 @@ form.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearError();
 
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
+    const payload = {
+        fullName: value('fullName'),
+        studentId: value('studentId'),
+        email: value('email'),
+        course: value('course') || null,
+        department: value('department') || null,
+        password: document.getElementById('password').value,
+    };
     const confirmPassword = document.getElementById('confirmPassword').value;
 
-    if (password !== confirmPassword) {
-        showError('Passwords do not match');
-        return;
+    if (!payload.fullName || !payload.studentId || !payload.email || !payload.password) {
+        return showError('Please fill in your full name, Student ID, email, and password.');
+    }
+    if (!EMAIL_RE.test(payload.email)) return showError('Enter a valid email address.');
+    if (payload.password.length < 8) return showError('Password must be at least 8 characters.');
+    if (payload.password !== confirmPassword) return showError('Passwords do not match.');
+    if (!document.getElementById('confirmStudent').checked) {
+        return showError('Please confirm that you are a student and your details are correct.');
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Creating account...';
+    submitBtn.textContent = 'CREATING...';
 
     try {
-        const res = await fetch(`${API_BASE}/api/register`, {
+        const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
+            body: JSON.stringify(payload)
         });
         const data = await res.json();
 
@@ -435,10 +418,11 @@ form.addEventListener('submit', async (e) => {
         showError('Could not reach the server. Is it running?');
     } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Sign Up';
+        submitBtn.textContent = 'CREATE ACCOUNT';
     }
 });
 </script>
 <script src="js/password-toggle.js"></script>
 </body>
+
 </html>

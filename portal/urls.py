@@ -30,6 +30,9 @@ urlpatterns = [
     path('announcements/<str:announcement_id>', views.announcement_detail),
     path('notifications', views.notifications),
 
+    path('calendar/link', views.calendar_link),
+    path('calendar/<str:token>.ics', views.calendar_feed),
+
     path('schedule', views.schedule_list_create),
     path('schedule/<str:item_id>', views.schedule_detail),
 ]
