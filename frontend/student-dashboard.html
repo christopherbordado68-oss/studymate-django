@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Dashboard</title>
-<link rel="stylesheet" href="css/polish.css?v=dashboard-refresh-4">
+<link rel="stylesheet" href="css/polish.css?v=dashboard-refresh-5">
 </head>
 <body class="dashboard-page">
 <div id="dashboardRoot" class="student-dashboard" style="display:none;">
@@ -64,26 +64,33 @@
         <section class="calendar-sync" aria-labelledby="calendarSyncTitle">
             <div class="calendar-sync-head">
                 <span class="calendar-sync-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 15l2 2 4-4"></path></svg></span>
-                <div>
+                <div class="calendar-sync-copy">
                     <h2 id="calendarSyncTitle">Sync to your calendar</h2>
-                    <p>Put your class schedule and assignment due dates in Google Calendar, Outlook, or your phone's calendar, with reminders. Changes sync automatically.</p>
+                    <p>See classes and due dates in the calendar you already use, with reminders. It stays up to date automatically.</p>
+                    <ul class="calendar-sync-summary" id="calendarSummary" aria-live="polite">
+                        <li><b id="classCount">–</b> <span id="classLabel">weekly classes</span></li>
+                        <li><b id="dueCount">–</b> <span id="dueLabel">upcoming due dates</span></li>
+                        <li>Reminders 15 min before class and 1 day before due dates</li>
+                    </ul>
                 </div>
             </div>
-            <div class="calendar-sync-actions">
-                <a class="sync-btn sync-primary" id="googleCalendarBtn" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
-                <a class="sync-btn" id="outlookCalendarBtn" href="#" target="_blank" rel="noopener">Add to Outlook</a>
-                <a class="sync-btn" id="appleCalendarBtn" href="#">Apple / phone calendar</a>
-                <a class="sync-btn" id="downloadCalendarBtn" href="#" download>Download .ics</a>
+            <div class="calendar-sync-actions" aria-label="Add to a calendar app">
+                <a class="sync-btn sync-primary" id="googleCalendarBtn" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Google Calendar</a>
+                <a class="sync-btn" id="outlookCalendarBtn" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Outlook</a>
+                <a class="sync-btn" id="appleCalendarBtn" href="#" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>iPhone / Mac</a>
+                <a class="sync-btn" id="downloadCalendarBtn" href="#" download aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download .ics</a>
             </div>
-            <div class="calendar-sync-link">
+            <p class="calendar-sync-note" id="localhostNote" hidden>You're on a local server, so Google and Outlook can't reach your calendar link. Use <strong>Download .ics</strong> and import the file instead.</p>
+            <details class="calendar-sync-link">
+                <summary>Use a subscription link instead</summary>
                 <label for="calendarFeedUrl">Private subscription link</label>
                 <div class="calendar-sync-row">
-                    <input id="calendarFeedUrl" type="text" readonly value="Loading...">
+                    <input id="calendarFeedUrl" type="text" readonly value="Loading…" aria-describedby="calendarSyncStatus">
                     <button type="button" class="sync-btn" id="copyCalendarBtn">Copy</button>
                     <button type="button" class="sync-btn sync-quiet" id="resetCalendarBtn" title="Create a new link and turn off the old one">Reset link</button>
                 </div>
-                <small id="calendarSyncStatus" role="status" aria-live="polite">Keep this link private. Anyone who has it can see your schedule. Google and Outlook can only subscribe while Study Mate is running on a public web address. On a local server, use Download .ics.</small>
-            </div>
+                <small id="calendarSyncStatus" role="status" aria-live="polite">In your calendar app, choose “Add calendar → From URL” and paste this link. Keep it private: anyone with it can see your schedule.</small>
+            </details>
         </section>
 
         <a class="profile-link" href="profile.html">
@@ -175,6 +182,8 @@ if (!token) {
 
 const calendarStatusEl = document.getElementById('calendarSyncStatus');
 const calendarDefaultStatus = calendarStatusEl.textContent;
+const copyCalendarBtn = document.getElementById('copyCalendarBtn');
+let calendarStatusTimer;
 
 function applyCalendarLinks(links) {
     document.getElementById('calendarFeedUrl').value = links.feed_url;
@@ -182,6 +191,13 @@ function applyCalendarLinks(links) {
     document.getElementById('outlookCalendarBtn').href = links.outlook_url;
     document.getElementById('appleCalendarBtn').href = links.webcal_url;
     document.getElementById('downloadCalendarBtn').href = links.download_url;
+    document.querySelectorAll('.calendar-sync-actions .sync-btn').forEach((btn) => btn.removeAttribute('aria-disabled'));
+    document.getElementById('classCount').textContent = links.class_count;
+    document.getElementById('dueCount').textContent = links.upcoming_due_count;
+    document.getElementById('classLabel').textContent = links.class_count === 1 ? 'weekly class' : 'weekly classes';
+    document.getElementById('dueLabel').textContent = links.upcoming_due_count === 1 ? 'upcoming due date' : 'upcoming due dates';
+    const isLocal = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(window.location.hostname);
+    document.getElementById('localhostNote').hidden = !isLocal;
 }
 
 async function loadCalendarLinks(method = 'GET') {
@@ -192,16 +208,22 @@ async function loadCalendarLinks(method = 'GET') {
 
 function flashCalendarStatus(message) {
     calendarStatusEl.textContent = message;
-    window.setTimeout(() => { calendarStatusEl.textContent = calendarDefaultStatus; }, 4000);
+    window.clearTimeout(calendarStatusTimer);
+    calendarStatusTimer = window.setTimeout(() => { calendarStatusEl.textContent = calendarDefaultStatus; }, 5000);
 }
 
 if (token) {
     loadCalendarLinks().catch(() => {
         document.getElementById('calendarFeedUrl').value = 'Calendar sync is unavailable right now.';
+        document.getElementById('calendarSummary').hidden = true;
     });
 }
 
-document.getElementById('copyCalendarBtn').addEventListener('click', async () => {
+document.querySelector('.calendar-sync-actions').addEventListener('click', (event) => {
+    if (event.target.closest('[aria-disabled="true"]')) event.preventDefault();
+});
+
+copyCalendarBtn.addEventListener('click', async () => {
     const input = document.getElementById('calendarFeedUrl');
     try {
         await navigator.clipboard.writeText(input.value);
@@ -209,7 +231,9 @@ document.getElementById('copyCalendarBtn').addEventListener('click', async () =>
         input.select();
         document.execCommand('copy');
     }
-    flashCalendarStatus('Link copied. In your calendar app, choose "Add calendar → From URL" and paste it.');
+    copyCalendarBtn.textContent = 'Copied ✓';
+    window.setTimeout(() => { copyCalendarBtn.textContent = 'Copy'; }, 2000);
+    flashCalendarStatus('Link copied. Paste it into your calendar app under “Add calendar → From URL”.');
 });
 
 document.getElementById('resetCalendarBtn').addEventListener('click', async () => {
@@ -218,7 +242,7 @@ document.getElementById('resetCalendarBtn').addEventListener('click', async () =
         await loadCalendarLinks('POST');
         flashCalendarStatus('New link created. The old link no longer works.');
     } catch (_) {
-        flashCalendarStatus('Could not reset the link. Try again.');
+        flashCalendarStatus('Couldn’t reset the link. Please try again.');
     }
 });
 

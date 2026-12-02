@@ -276,26 +276,65 @@ h2.welcome {
     .phone-frame { border-radius: 0; min-height: 100vh; }
 }
 
-.phone-frame { min-height: 0; }
-.logo-wrap { margin-top: -70px; }
-.logo-wrap img { width: 110px; height: 110px; }
-h1.brand { margin-bottom: 6px; }
-.subtitle { margin-bottom: 18px; }
-.input-group { margin-bottom: 14px; }
-.input-group label { font-size: 13px; margin-bottom: 6px; }
-.input-group label .optional { color: var(--gray-placeholder); font-weight: 600; font-size: 11px; }
-.input-group input { height: 44px; }
+/* ---- Create account page ---- */
+html, body { height: auto; min-height: 100%; }
+body.auth-page { padding-block: 32px; }
+.auth-page .subtitle { margin-bottom: 20px; }
+
+.signup-steps { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: #8a8295; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.signup-steps::after { content: ""; flex: 1; height: 1px; background: #eee9f2; }
+.signup-steps + .signup-steps { margin-top: 6px; }
+.signup-section + .signup-section { margin-top: 8px; }
+
+.auth-page .signup-form .input-group { margin-bottom: 15px; }
+.auth-page .signup-form label.field-label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: #51465e; font-size: 13px; font-weight: 700; }
+.field-label svg { width: 16px; height: 16px; flex: 0 0 16px; stroke: #7046a5; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.field-label .optional { margin-left: auto; color: #aaa3b2; font-size: 11px; font-weight: 600; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.hint { margin-top: 5px; color: var(--gray-text); font-size: 11px; font-weight: 600; }
-.terms { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 14px; color: var(--gray-text); font-size: 11.5px; font-weight: 600; line-height: 1.45; cursor: pointer; }
-.terms input { margin-top: 2px; accent-color: var(--purple-mid); }
-.login-btn { max-width: 200px; }
-.register { margin-top: 18px; }
+
+.auth-page .signup-form .input-group input[aria-invalid="true"] { border-color: #d64561; background: #fff8f9; }
+.auth-page .signup-form .input-group input[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px rgba(214, 69, 97, .12); }
+.auth-page .signup-form .input-group.is-valid input { border-color: #8cc4a4; }
+.field-hint, .field-error { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; line-height: 1.4; }
+.field-hint { color: #8a8295; }
+.field-error { display: none; color: #c23552; }
+.input-group.has-error .field-error { display: block; }
+.input-group.has-error .field-hint { display: none; }
+
+.strength { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+.strength span { height: 4px; border-radius: 99px; background: #ece7f0; transition: background .2s ease; }
+.strength[data-score="1"] span:nth-child(-n+1) { background: #d64561; }
+.strength[data-score="2"] span:nth-child(-n+2) { background: #e0a030; }
+.strength[data-score="3"] span:nth-child(-n+3) { background: #7bb37f; }
+.strength[data-score="4"] span { background: #3f9a63; }
+.strength-label { display: block; margin-top: 6px; color: #8a8295; font-size: 11.5px; font-weight: 600; }
+.match-ok { display: none; margin: 6px 0 0; color: #3f9a63; font-size: 11.5px; font-weight: 700; }
+.input-group.is-valid .match-ok { display: block; }
+
+.auth-page .terms { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; padding: 12px 13px; color: #615771; background: #faf8fc; border: 1px solid #eee9f2; border-radius: 12px; font-size: 12px; font-weight: 600; line-height: 1.5; cursor: pointer; text-align: left; }
+.auth-page .terms input[type="checkbox"] { width: 17px; height: 17px; flex: 0 0 17px; margin: 1px 0 0; padding: 0; border-radius: 4px; box-shadow: none; accent-color: #7046a5; cursor: pointer; }
+.auth-page .terms.has-error { border-color: #f0b8c4; background: #fff8f9; }
+
+.auth-page #formError { display: none; margin: 0 0 12px; padding: 10px 12px; color: #a62a45; background: #fff4f6; border: 1px solid #f6d1d9; border-radius: 10px; font-size: 12.5px; font-weight: 600; text-align: left; }
+.auth-page .login-btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.auth-page .login-btn.is-success { background: linear-gradient(135deg, #2f8a57, #3f9a63); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .auth-page .login-btn .spinner { animation: none; } }
+
+@media (max-width: 520px) { body.auth-page { padding-block: 0; } }
 @media (max-width: 360px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
 </style>
   <link rel="stylesheet" href="css/polish.css">
 </head>
 <body class="auth-page student-auth-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h4M14 13h3"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5Z"/><path d="M8 7h8"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-5h6v5M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
 <div class="phone-frame">
     <img class="header-image" src="bg.jpg" alt="">
     <div class="content">
@@ -304,52 +343,68 @@ h1.brand { margin-bottom: 6px; }
         </div>
 
         <h1 class="brand">STUDY MATE</h1>
-        <h2 class="welcome">Create your account</h2>
-        <p class="subtitle">For students. Use the details from your school records.</p>
+        <h2 class="welcome">Create your student account</h2>
+        <p class="subtitle">Use the same details as your school records.</p>
 
-        <form id="registerForm" novalidate>
-            <div class="input-group">
-                <label for="fullName">Full name</label>
-                <input type="text" id="fullName" name="fullName" placeholder="e.g. Juan Dela Cruz" autocomplete="name" maxlength="255" required>
-            </div>
+        <form id="registerForm" class="signup-form" novalidate>
+            <div class="signup-section">
+                <p class="signup-steps">About you</p>
 
-            <div class="input-group">
-                <label for="studentId">Student ID</label>
-                <input type="text" id="studentId" name="studentId" placeholder="e.g. TEST-S-00123" autocomplete="off" maxlength="50" required>
-                <p class="hint">You can sign in with this ID or your email.</p>
-            </div>
-
-            <div class="input-group">
-                <label for="email"><img src="email.jpg" alt=""> Email</label>
-                <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
-            </div>
-
-            <div class="field-row">
-                <div class="input-group">
-                    <label for="course">Course/Year <span class="optional">(optional)</span></label>
-                    <input type="text" id="course" name="course" placeholder="e.g. BSIT-3" maxlength="100">
+                <div class="input-group" data-field="fullName">
+                    <label class="field-label" for="fullName"><svg><use href="#i-user"/></svg>Full name</label>
+                    <input type="text" id="fullName" name="fullName" placeholder="e.g. Juan Dela Cruz" autocomplete="name" maxlength="255" aria-describedby="fullNameError" required>
+                    <p class="field-error" id="fullNameError"></p>
                 </div>
-                <div class="input-group">
-                    <label for="department">Department <span class="optional">(optional)</span></label>
-                    <input type="text" id="department" name="department" placeholder="e.g. CCS" maxlength="150">
+
+                <div class="input-group" data-field="studentId">
+                    <label class="field-label" for="studentId"><svg><use href="#i-id"/></svg>Student ID</label>
+                    <input type="text" id="studentId" name="studentId" placeholder="e.g. TEST-S-00123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="50" aria-describedby="studentIdHint studentIdError" required>
+                    <p class="field-hint" id="studentIdHint">You can log in with this ID or your email.</p>
+                    <p class="field-error" id="studentIdError"></p>
+                </div>
+
+                <div class="field-row">
+                    <div class="input-group" data-field="course">
+                        <label class="field-label" for="course"><svg><use href="#i-book"/></svg>Course/Year <span class="optional">Optional</span></label>
+                        <input type="text" id="course" name="course" placeholder="e.g. BSIT-3" maxlength="100">
+                    </div>
+                    <div class="input-group" data-field="department">
+                        <label class="field-label" for="department"><svg><use href="#i-building"/></svg>Department <span class="optional">Optional</span></label>
+                        <input type="text" id="department" name="department" placeholder="e.g. CCS" maxlength="150">
+                    </div>
                 </div>
             </div>
 
-            <div class="input-group">
-                <label for="password"><img src="password.png" alt=""> Password</label>
-                <input type="password" id="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+            <div class="signup-section">
+                <p class="signup-steps">Sign-in details</p>
+
+                <div class="input-group" data-field="email">
+                    <label class="field-label" for="email"><svg><use href="#i-mail"/></svg>Email</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" spellcheck="false" aria-describedby="emailError" required>
+                    <p class="field-error" id="emailError"></p>
+                </div>
+
+                <div class="input-group" data-field="password">
+                    <label class="field-label" for="password"><svg><use href="#i-lock"/></svg>Password</label>
+                    <input type="password" id="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" aria-describedby="passwordStrength passwordError" required>
+                    <div class="strength" id="strengthBar" data-score="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    <span class="strength-label" id="passwordStrength" aria-live="polite">Use 8 or more characters with a mix of letters, numbers, and symbols.</span>
+                    <p class="field-error" id="passwordError"></p>
+                </div>
+
+                <div class="input-group" data-field="confirmPassword">
+                    <label class="field-label" for="confirmPassword"><svg><use href="#i-lock"/></svg>Confirm password</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" aria-describedby="confirmPasswordError" required>
+                    <p class="match-ok">✓ Passwords match</p>
+                    <p class="field-error" id="confirmPasswordError"></p>
+                </div>
             </div>
 
-            <div class="input-group">
-                <label for="confirmPassword"><img src="password.png" alt=""> Confirm password</label>
-                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" minlength="8" required>
-            </div>
-
-            <label class="terms"><input type="checkbox" id="confirmStudent"> I confirm I am a student of Colegio de Kidapawan and the details above are correct.</label>
+            <label class="terms" id="termsBox"><input type="checkbox" id="confirmStudent"> <span>I confirm I'm a student of Colegio de Kidapawan and the details above are correct.</span></label>
 
             <p id="formError" role="alert"></p>
 
-            <button type="submit" class="login-btn" id="submitBtn">CREATE ACCOUNT</button>
+            <button type="submit" class="login-btn" id="submitBtn">Create account</button>
         </form>
 
         <p class="register">Already have an account? <a href="login.html">Log in</a></p>
@@ -358,67 +413,146 @@ h1.brand { margin-bottom: 6px; }
 
 <script>
 const form = document.getElementById('registerForm');
-const errorEl = document.getElementById('formError');
+const formErrorEl = document.getElementById('formError');
 const submitBtn = document.getElementById('submitBtn');
-const value = (id) => document.getElementById(id).value.trim();
+const termsBox = document.getElementById('termsBox');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const $ = (id) => document.getElementById(id);
+const touched = new Set();
 
-function showError(msg) {
-    errorEl.textContent = msg;
-    errorEl.style.display = 'block';
+const validators = {
+    fullName: (v) => !v ? 'Enter your full name.' : '',
+    studentId: (v) => !v ? 'Enter your Student ID.' : (/[\s@]/.test(v) ? 'Student ID can’t contain spaces or @.' : ''),
+    email: (v) => !v ? 'Enter your email address.' : (!EMAIL_RE.test(v) ? 'Enter a valid email address, like name@example.com.' : ''),
+    password: (v) => !v ? 'Create a password.' : (v.length < 8 ? 'Password must be at least 8 characters.' : ''),
+    confirmPassword: (v) => !v ? 'Re-enter your password.' : (v !== $('password').value ? 'Passwords don’t match.' : ''),
+};
+
+function fieldValue(name) {
+    const raw = $(name).value;
+    return name.toLowerCase().includes('password') ? raw : raw.trim();
 }
-function clearError() {
-    errorEl.style.display = 'none';
+
+function setFieldState(name, message) {
+    const group = form.querySelector(`[data-field="${name}"]`);
+    const input = $(name);
+    group.classList.toggle('has-error', Boolean(message));
+    group.classList.toggle('is-valid', !message && Boolean(input.value));
+    input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    const errorEl = $(`${name}Error`);
+    if (errorEl) errorEl.textContent = message || '';
+}
+
+function validateField(name) {
+    const message = validators[name](fieldValue(name));
+    setFieldState(name, message);
+    return !message;
+}
+
+function passwordScore(pw) {
+    if (!pw) return 0;
+    let score = pw.length >= 8 ? 1 : 0;
+    if (pw.length >= 12) score++;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+    if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) score++;
+    else if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score += pw.length >= 8 ? 0.5 : 0;
+    return Math.max(1, Math.min(4, Math.floor(score)));
+}
+
+function updateStrength() {
+    const pw = $('password').value;
+    const score = pw ? (pw.length < 8 ? 1 : Math.max(2, passwordScore(pw))) : 0;
+    $('strengthBar').dataset.score = score;
+    $('passwordStrength').textContent = !pw
+        ? 'Use 8 or more characters with a mix of letters, numbers, and symbols.'
+        : ['', 'Too short', 'Fair: add numbers or symbols to make it stronger', 'Good password', 'Strong password'][score];
+}
+
+Object.keys(validators).forEach((name) => {
+    const input = $(name);
+    input.addEventListener('blur', () => { if (input.value) touched.add(name); if (touched.has(name)) validateField(name); });
+    input.addEventListener('input', () => {
+        if (touched.has(name)) validateField(name);
+        if (name === 'password') {
+            updateStrength();
+            if (touched.has('confirmPassword') || $('confirmPassword').value) validateField('confirmPassword');
+        }
+        if (name === 'confirmPassword' && $('password').value && input.value.length >= $('password').value.length) {
+            touched.add(name);
+            validateField(name);
+        }
+    });
+});
+
+$('confirmStudent').addEventListener('change', () => termsBox.classList.remove('has-error'));
+
+function showFormError(msg) {
+    formErrorEl.textContent = msg;
+    formErrorEl.style.display = 'block';
+}
+
+function setBusy(busy) {
+    submitBtn.disabled = busy;
+    submitBtn.innerHTML = busy ? '<span class="spinner" aria-hidden="true"></span>Creating account…' : 'Create account';
 }
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    clearError();
+    formErrorEl.style.display = 'none';
 
-    const payload = {
-        fullName: value('fullName'),
-        studentId: value('studentId'),
-        email: value('email'),
-        course: value('course') || null,
-        department: value('department') || null,
-        password: document.getElementById('password').value,
-    };
-    const confirmPassword = document.getElementById('confirmPassword').value;
+    const names = Object.keys(validators);
+    names.forEach((name) => touched.add(name));
+    const invalid = names.filter((name) => !validateField(name));
+    const agreed = $('confirmStudent').checked;
+    termsBox.classList.toggle('has-error', !agreed);
 
-    if (!payload.fullName || !payload.studentId || !payload.email || !payload.password) {
-        return showError('Please fill in your full name, Student ID, email, and password.');
+    if (invalid.length) {
+        $(invalid[0]).focus();
+        return;
     }
-    if (!EMAIL_RE.test(payload.email)) return showError('Enter a valid email address.');
-    if (payload.password.length < 8) return showError('Password must be at least 8 characters.');
-    if (payload.password !== confirmPassword) return showError('Passwords do not match.');
-    if (!document.getElementById('confirmStudent').checked) {
-        return showError('Please confirm that you are a student and your details are correct.');
+    if (!agreed) {
+        showFormError('Please confirm that you’re a student and your details are correct.');
+        $('confirmStudent').focus();
+        return;
     }
 
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'CREATING...';
-
+    setBusy(true);
     try {
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+                fullName: fieldValue('fullName'),
+                studentId: fieldValue('studentId'),
+                email: fieldValue('email'),
+                course: fieldValue('course') || null,
+                department: fieldValue('department') || null,
+                password: fieldValue('password'),
+            })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-            showError(data.error || 'Something went wrong. Try again.');
+            const message = data.error || 'Something went wrong. Please try again.';
+            const field = /student id/i.test(message) ? 'studentId' : /email/i.test(message) ? 'email' : /password/i.test(message) ? 'password' : null;
+            if (field) {
+                setFieldState(field, message.endsWith('.') ? message : `${message}.`);
+                $(field).focus();
+            } else {
+                showFormError(message);
+            }
+            setBusy(false);
             return;
         }
 
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        window.location.href = 'student-dashboard.html';
+        submitBtn.classList.add('is-success');
+        submitBtn.textContent = '✓ Account created';
+        window.setTimeout(() => { window.location.href = 'student-dashboard.html'; }, 700);
     } catch (err) {
-        showError('Could not reach the server. Is it running?');
-    } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'CREATE ACCOUNT';
+        showFormError('Couldn’t reach the server. Check that Study Mate is running and try again.');
+        setBusy(false);
     }
 });
 </script>

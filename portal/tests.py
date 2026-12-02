@@ -476,6 +476,13 @@ class CalendarFeedTests(StudyMateTestCase):
         link = self.client_for(self.student).get('/api/calendar/link')
         self.assertEqual(link.status_code, 200)
         self.assertIn('calendar.google.com', link.data['google_url'])
+        self.assertEqual(link.data['class_count'], 1)
+        self.post_assignment(title='Capstone', dueDate='2099-01-15')
+        self.post_assignment(title='Old quiz', dueDate='2000-01-01')
+        counts = self.client_for(self.student).get('/api/calendar/link').data
+        from django.utils import timezone
+        essay_upcoming = '2026-06-01T17:00' >= timezone.localdate().isoformat()
+        self.assertEqual(counts['upcoming_due_count'], 1 + int(essay_upcoming))  # Capstone, not Old quiz
 
         feed = APIClient().get(link.data['download_url'])
         self.assertEqual(feed.status_code, 200)

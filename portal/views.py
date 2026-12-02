@@ -1034,7 +1034,11 @@ def _calendar_links(request, user):
     feed_path = f'/api/calendar/{user.calendar_token}.ics'
     feed_url = request.build_absolute_uri(feed_path)
     webcal_url = 'webcal://' + feed_url.split('://', 1)[1]
+    today = timezone.localdate().isoformat()
     return {
+        'class_count': visible_schedule_items(user).count(),
+        # Due dates are stored as ISO strings, so string comparison orders them by date.
+        'upcoming_due_count': visible_assignments(user).filter(due_date__gte=today).count(),
         'feed_url': feed_url,
         'webcal_url': webcal_url,
         'download_url': f'{feed_path}?download=1',
