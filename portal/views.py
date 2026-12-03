@@ -224,8 +224,8 @@ def register(request):
         full_name=full_name, student_id=student_id,
         course=course or None, department=department or None,
     )
-    token = make_token(user)
-    return Response({'token': token, 'user': user_public(user)}, status=201)
+    # No token: new students sign in themselves from the login page.
+    return Response({'user': user_public(user)}, status=201)
 
 
 @api_view(['POST'])

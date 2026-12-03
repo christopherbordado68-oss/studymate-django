@@ -546,6 +546,7 @@ class StudentRegistrationTests(StudyMateTestCase):
         response = self.register()
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data['user']['role'], 'student')
+        self.assertNotIn('token', response.data)  # not signed in: they log in from the login page
         user = User.objects.get(email='rita@example.com')
         self.assertEqual((user.full_name, user.student_id, user.course, user.status),
                          ('Rita Register', 'TEST-S-0500', 'BSIT-1', 'active'))

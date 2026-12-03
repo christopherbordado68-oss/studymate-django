@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/studymate.css?v=30">
+<link rel="stylesheet" href="css/studymate.css?v=31">
 </head>
 <body class="auth-page auth-split student-auth-page">
 <main class="split-shell">
@@ -47,6 +47,7 @@
                 <a href="forgot-password.html">Forgot password?</a>
             </div>
 
+            <p id="formNotice" role="status" hidden></p>
             <p id="formError" role="alert"></p>
 
             <button type="submit" class="login-btn" id="submitBtn">Login</button>
@@ -73,9 +74,21 @@ function clearError() {
     errorEl.style.display = 'none';
 }
 
+// Just signed up: say so, and fill in the Student ID so only the password is left.
+const registeredId = sessionStorage.getItem('sm-registered');
+if (registeredId) {
+    sessionStorage.removeItem('sm-registered');
+    const notice = document.getElementById('formNotice');
+    notice.textContent = 'Account created. Log in with your Student ID and password.';
+    notice.hidden = false;
+    document.getElementById('email').value = registeredId;
+    document.getElementById('password').focus();
+}
+
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearError();
+    document.getElementById('formNotice').hidden = true;
 
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;

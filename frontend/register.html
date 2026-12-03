@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/studymate.css?v=30">
+<link rel="stylesheet" href="css/studymate.css?v=31">
 </head>
 <body class="auth-page auth-split student-auth-page auth-single">
 <main class="split-shell">
@@ -295,11 +295,12 @@ form.addEventListener('submit', async (e) => {
             return;
         }
 
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
+        // Send the student to the login page, which shows a notice and fills
+        // in their Student ID. sessionStorage keeps it out of the address bar.
+        sessionStorage.setItem('sm-registered', data.user.student_id || fieldValue('studentId'));
         submitBtn.classList.add('is-success');
         submitBtn.textContent = 'Account created';
-        window.setTimeout(() => { window.location.href = 'student-dashboard.html'; }, 700);
+        window.setTimeout(() => { window.location.href = 'login.html'; }, 700);
     } catch (err) {
         showFormError('Couldn’t reach the server. Check that Study Mate is running and try again.');
         setBusy(false);
