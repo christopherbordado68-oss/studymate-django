@@ -1,47 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Assignment Submissions</title>
-<link rel="stylesheet" href="css/portal.css">
-<link rel="stylesheet" href="css/polish.css">
-<style>
-.submission-heading { margin:0 0 20px; padding:20px; background:#faf8fc; border:1px solid #eee9f2; border-radius:16px; }
-.submission-heading .eyebrow { color:#8062a7; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-.submission-heading h2 { margin:7px 0 5px; color:#282333; font-size:21px; letter-spacing:-.03em; }
-.submission-heading p { margin:0; color:#777180; font-size:13px; line-height:1.55; white-space:pre-wrap; }
-.submission-count { display:inline-flex; align-items:center; gap:7px; margin-top:13px; padding:6px 10px; color:#5c3288; background:#f0eafa; border-radius:999px; font-size:11px; font-weight:750; }
-.submission-review-card { margin:0 0 13px; padding:18px; background:#fff; border:1px solid #eee9f2; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); }
-.submission-review-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
-.submission-student { min-width:0; }
-.submission-student strong,.submission-student span { display:block; overflow-wrap:anywhere; }
-.submission-student strong { color:#282333; font-size:14px; }
-.submission-student span { margin-top:4px; color:#777180; font-size:12px; }
-.submission-time { flex:0 0 auto; color:#827b8b; font-size:11px; text-align:right; }
-.submission-response { margin:15px 0 0; padding:13px; color:#514b5a; background:#fbf9fd; border-radius:11px; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
-.submission-file { display:inline-flex; align-items:center; gap:8px; margin-top:13px; padding:9px 12px; color:#5c3288; background:#f3eef8; border:1px solid #e6dced; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
-.submission-review-card .grade-state { display:inline-flex; align-items:center; gap:7px; margin-top:13px; padding:6px 10px; color:#7252a0; background:#f2edf8; border-radius:999px; font-size:11px; font-weight:750; }
-.submission-review-card .grade-state.is-graded { color:#247449; background:#e9f5ed; }
-.submission-review-card .grade-state-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
-.grading-form { display:grid; grid-template-columns:minmax(120px, 180px) minmax(0, 1fr); gap:12px; margin-top:15px; padding:15px; background:#faf8fc; border:1px solid #eee9f2; border-radius:14px; }
-.grading-form label { display:block; margin-bottom:6px; color:#62566f; font-size:11px; font-weight:750; }
-.grading-form input,.grading-form textarea { width:100%; min-height:40px; padding:9px 11px; color:#282333; background:#fff; border:1px solid #e1dce7; border-radius:9px; font:inherit; font-size:13px; }
-.grading-form textarea { min-height:78px; resize:vertical; line-height:1.5; }
-.grading-form input:focus,.grading-form textarea:focus { outline:0; border-color:#9873c6; box-shadow:0 0 0 3px rgba(112,70,165,.12); }
-.grading-form .feedback-field { grid-column:1 / -1; }
-.grading-form .grading-actions { grid-column:1 / -1; display:flex; align-items:center; gap:12px; }
-.grading-form button { min-height:40px; padding:0 15px; color:white; background:linear-gradient(135deg,#7046a5,#8057b1); border:0; border-radius:10px; font-size:12px; font-weight:750; cursor:pointer; }
-.grading-form button:disabled { opacity:.6; cursor:wait; }
-.grading-form .grading-message { margin:0; color:#247449; font-size:12px; font-weight:700; }
-.grading-form .grading-message.is-error { color:#b83c42; }
-.submissions-empty,.submissions-error { padding:34px 20px; color:#777180; background:#faf8fc; border:1px dashed #ded5e8; border-radius:16px; text-align:center; font-size:13px; line-height:1.6; }
-.submissions-error { color:#a7373d; }
-@media (max-width:520px) { .submission-heading { padding:16px; } .submission-heading h2 { font-size:18px; } .submission-review-card { padding:15px; } .submission-review-top { flex-direction:column; gap:8px; } .submission-time { text-align:left; } .grading-form { grid-template-columns:1fr; gap:10px; padding:12px; } .grading-form .feedback-field,.grading-form .grading-actions { grid-column:auto; } }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body>
+<body class="inner-page">
 <div class="phone-frame">
     <header class="top-bar">
         <a href="admin-assignments.html" class="back-link" aria-label="Back to assignments">&larr;</a>
@@ -49,7 +20,7 @@
     </header>
     <main class="content">
         <section id="assignmentHeading" class="submission-heading" style="display:none"></section>
-        <div id="loadingState" style="text-align:center;padding:28px;color:#777180">Loading submissions...</div>
+        <div id="loadingState">Loading submissions...</div>
         <div id="list"></div>
         <div id="emptyState" class="submissions-empty" style="display:none">No students have submitted this assignment yet.</div>
         <div id="errorState" class="submissions-error" style="display:none">Could not load submissions.</div>
@@ -68,6 +39,12 @@ else fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
     .catch(() => { window.location.href = 'admin-login.html'; });
 
 // Escapes text for HTML element content AND attribute values (quotes included).
+// Under 50 red, 50 to under 75 yellow, 75 and up green.
+function gradeBand(grade) {
+    const n = Number(grade);
+    return n < 50 ? 'grade-low' : n < 75 ? 'grade-mid' : 'grade-high';
+}
+
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -112,7 +89,7 @@ async function loadSubmissions() {
         const assignment = data.assignment;
         const heading = document.getElementById('assignmentHeading');
         heading.innerHTML = `
-            <span class="eyebrow">Assignment review</span>
+            
             <h2>${escapeHtml(assignment.title)}</h2>
             <p>${escapeHtml(assignment.content || 'No additional instructions provided.')}</p>
             <span class="submission-count">${data.submissions.length} submission${data.submissions.length === 1 ? '' : 's'}</span>`;
@@ -123,13 +100,13 @@ async function loadSubmissions() {
                 <div class="submission-review-top">
                     <div class="submission-student">
                         <strong>${escapeHtml(item.student.name)}</strong>
-                        <span>${escapeHtml(item.student.email)}${item.student.student_id ? ` · ${escapeHtml(item.student.student_id)}` : ''}</span>
+                        <span>${escapeHtml(item.student.email)}${item.student.student_id ? `, ${escapeHtml(item.student.student_id)}` : ''}</span>
                     </div>
                     <time class="submission-time">${escapeHtml(new Date(item.submitted_at).toLocaleString())}</time>
                 </div>
                 ${item.response ? `<p class="submission-response">${escapeHtml(item.response)}</p>` : '<p class="submission-response">File submission</p>'}
                 ${item.has_file ? `<button type="button" class="submission-file" data-submission-id="${item.id}">View file <span>${escapeHtml(item.file_name)}</span></button>` : ''}
-                <span class="grade-state ${item.grade !== null && item.grade !== undefined ? 'is-graded' : ''}"><span class="grade-state-dot"></span>${item.grade !== null && item.grade !== undefined ? `Graded · ${escapeHtml(String(item.grade))} / 100` : 'Awaiting grade'}</span>
+                <span class="grade-state ${item.grade !== null && item.grade !== undefined ? `is-graded ${gradeBand(item.grade)}` : ''}"><span class="grade-state-dot"></span>${item.grade !== null && item.grade !== undefined ? `Graded · ${escapeHtml(Number(item.grade).toLocaleString(undefined, { maximumFractionDigits: 2 }))} / 100` : 'Awaiting grade'}</span>
                 <form class="grading-form" data-submission-id="${item.id}">
                     <div>
                         <label for="grade-${item.id}">Grade (0–100)</label>
@@ -173,7 +150,8 @@ async function loadSubmissions() {
                     const card = form.closest('.submission-review-card');
                     const state = card.querySelector('.grade-state');
                     const grade = Number(form.elements.grade.value).toLocaleString(undefined, { maximumFractionDigits: 2 });
-                    state.classList.add('is-graded');
+                    state.classList.remove('grade-low', 'grade-mid', 'grade-high');
+                    state.classList.add('is-graded', gradeBand(form.elements.grade.value));
                     state.innerHTML = `<span class="grade-state-dot"></span>Graded · ${escapeHtml(grade)} / 100`;
                     message.textContent = 'Grade saved. The student can now see it.';
                     button.textContent = 'Update grade';

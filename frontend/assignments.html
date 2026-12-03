@@ -1,73 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Assignments</title>
-<link rel="stylesheet" href="css/portal.css">
-<style>
-body { background: #fbfbfb; }
-.top-bar { justify-content: center; position: relative; }
-.content { background: #fbfbfb; }
-
-.assignment-card {
-    background: white; border-radius: 14px; padding: 16px; margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--purple-mid);
-    display: flex; justify-content: space-between; gap: 10px;
-}
-.assignment-card .title { font-weight: 800; font-size: 14px; color: #111; margin-bottom: 4px; }
-.assignment-card .snippet { font-size: 12px; color: #999; margin-bottom: 8px; }
-.assignment-card .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
-.tag-course { background: #f1e8fa; color: var(--purple-mid); }
-.tag-due { background: #fff3cd; color: #92720c; }
-.tag-overdue { background: #fde8e8; color: #dc2626; }
-.assignment-card .delete-btn { background: none; border: none; color: #dc2626; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; height: fit-content; }
-.submission-form { margin:18px 0 0!important; padding:16px; background:#fbf9fd; border:1px solid #eee8f3; border-radius:14px; }
-.submission-label { display:block; margin-bottom:8px; color:#3d3349; font-size:12px; font-weight:750; }
-.submission-label span { color:#837b8e; font-size:11px; font-weight:500; }
-.submission-form textarea { width:100%; min-height:92px; padding:12px 13px; color:#282333; background:#fff; border:1px solid #e1dce7; border-radius:10px; resize:vertical; font:inherit; font-size:13px; line-height:1.5; }
-.submission-form textarea:focus { outline:none; border-color:#9873c6; box-shadow:0 0 0 3px rgba(112,70,165,.12); }
-.submission-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
-.file-picker { display:inline-flex; align-items:center; min-height:42px; padding:0 12px; color:#5c3288; background:#fff; border:1px solid #ded4e9; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }
-.file-picker input { width:min(180px, 48vw); margin-left:8px; color:#777180; font-size:11px; }
-.submission-form .btn { min-height:42px; height:42px; padding:0 15px; font-size:12px; }
-.submission-form .btn:disabled { opacity:.65; }
-.submission-feedback { display:none; margin:10px 0 0; color:#247449; font-size:12px; font-weight:700; }
-.submission-feedback.is-error { color:#b83c42; }
-.submitted-file { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; padding:10px 12px; color:#51465e; background:#f2edf8; border-radius:10px; font-size:12px; }
-.submitted-file button { padding:0; color:#5c3288; background:none; border:0; font-size:12px; font-weight:750; cursor:pointer; }
-
-.fab {
-    position: fixed; bottom: 30px; right: calc(50% - 190px);
-    width: 56px; height: 56px; border-radius: 50%; background: var(--purple-mid);
-    color: white; border: none; font-size: 28px; box-shadow: 0 6px 16px rgba(119,61,190,0.4);
-    cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none;
-}
-@media (max-width: 420px) { .fab { right: 24px; } }
-
-#emptyState, #loadingState, #errorState { text-align: center; color: #9f8787; font-weight: 700; padding: 40px 20px; display: none; }
-#errorState { color: #dc2626; }
-</style>
-<link rel="stylesheet" href="css/polish.css?v=class-sections-1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body class="assignment-page">
+<body class="assignment-page inner-page">
 <div class="phone-frame">
     <div class="top-bar">
-        <a href="student-dashboard.html" class="back-link" style="position:absolute; left:20px;">&larr;</a>
+        <a href="student-dashboard.html" class="back-link" aria-label="Back">&larr;</a>
         <h1>Assignments</h1>
     </div>
     <div class="content">
         <div class="assignment-list-intro">
-            <span class="assignment-intro-icon" aria-hidden="true">✓</span>
-            <div><strong>Official classwork</strong><small>Assignments posted by your school appear here.</small></div>
+            <div><strong>Classwork from your instructors</strong><small>Hand in your work here before the due date.</small></div>
         </div>
         <div id="list"></div>
         <div id="loadingState">Loading assignments...</div>
         <div id="emptyState" class="assignment-empty-state">
             <strong>No assignments yet</strong>
-            <span>New classwork posted by your school will appear here.</span>
+            <span>When an instructor posts work for your section, it will show up here.</span>
         </div>
         <div id="errorState">Could not load assignments.</div>
     </div>
@@ -78,6 +37,12 @@ const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 if (!token) window.location.href = 'login.html';
 
 // Escapes text for HTML element content AND attribute values (quotes included).
+// Under 50 red, 50 to under 75 yellow, 75 and up green.
+function gradeBand(grade) {
+    const n = Number(grade);
+    return n < 50 ? 'grade-low' : n < 75 ? 'grade-mid' : 'grade-high';
+}
+
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -120,26 +85,50 @@ function submissionForm(assignment) {
     const reviewStatus = !submission
         ? ''
         : hasGrade
-            ? `<section class="grade-result"><div class="grade-result-heading"><span>Instructor feedback</span><strong>${escapeHtml(gradeLabel)} <small>/ 100</small></strong></div><p>${submission.feedback ? escapeHtml(submission.feedback) : 'No written feedback was added.'}</p></section>`
-            : '<div class="grade-pending"><span class="grade-pending-dot"></span>Submitted · awaiting grade</div>';
+            ? `<section class="grade-result ${gradeBand(submission.grade)}"><div class="grade-result-heading"><span>Instructor feedback</span><strong>${escapeHtml(gradeLabel)} <small>/ 100</small></strong></div><p>${submission.feedback ? escapeHtml(submission.feedback) : 'No written feedback was added.'}</p></section>`
+            : '<div class="grade-pending"><span class="grade-pending-dot"></span>Submitted, waiting for a grade</div>';
     const submittedLabel = submission
         ? `Submitted ${escapeHtml(new Date(submission.submitted_at).toLocaleString())}`
         : '';
     const existingFile = submission?.has_file
         ? `<div class="submitted-file"><span>Attached: <strong>${escapeHtml(submission.file_name)}</strong></span><button type="button" data-download-id="${submission.id}" data-file-name="${escapeHtml(submission.file_name)}">Download current file</button></div>`
         : '';
+
+    // Once graded or past the due date, handed-in work is read-only: no edits, no unsubmit.
+    if (submission && (hasGrade || assignment.is_past_due)) {
+        const lockReason = hasGrade
+            ? 'Your instructor has graded this work, so it can no longer be changed or unsubmitted.'
+            : 'The due date has passed, so this work can no longer be changed or unsubmitted.';
+        return `
+        <div class="submission-form is-locked">
+            ${reviewStatus}
+            <p class="submission-locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><strong>Submission locked.</strong> ${lockReason}</span></p>
+            <p class="submission-label">Your response</p>
+            <div class="submission-response">${submission.response ? escapeHtml(submission.response) : '<em>No written response.</em>'}</div>
+            ${existingFile}
+            <p class="submission-feedback" style="display:block">${submittedLabel}</p>
+        </div>`;
+    }
+
+    const lateNote = !submission && assignment.is_past_due
+        ? '<p class="submission-late">The due date has passed. You can still hand this in late, but once you do it can’t be changed or unsubmitted.</p>'
+        : '';
     return `
         <form class="submission-form" data-assignment-id="${assignment.id}">
             ${reviewStatus}
+            ${lateNote}
             <label class="submission-label" for="response-${assignment.id}">Your response <span>(optional when you attach a file)</span></label>
             <textarea id="response-${assignment.id}" name="response" rows="4" placeholder="Write your answer or submission notes...">${escapeHtml(submission?.response || '')}</textarea>
             ${existingFile}
             <div class="submission-controls">
                 <label class="file-picker">Attach work <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"></label>
-                <button type="submit" class="btn btn-primary">${submission ? 'Update submission' : 'Submit assignment'}</button>
+                <div class="submission-buttons">
+                    ${submission ? `<button type="button" class="btn btn-secondary unsubmit-btn" data-unsubmit-id="${assignment.id}">Unsubmit</button>` : ''}
+                    <button type="submit" class="btn btn-primary">${submission ? 'Update submission' : 'Submit assignment'}</button>
+                </div>
             </div>
             <p class="submission-feedback" aria-live="polite" style="${submission ? 'display:block' : ''}">${submittedLabel}</p>
-            <small style="display:block;margin-top:8px;color:#837b8e;font-size:11px">PDF, Word, text, or image · up to 10 MB</small>
+            <small class="field-hint">PDF, Word, text or image, up to 10 MB</small>
         </form>`;
 }
 
@@ -179,11 +168,39 @@ function connectSubmissionForms() {
                 if (!res.ok) throw new Error(data.error || 'Could not submit this assignment.');
                 await loadAssignments();
             } catch (error) {
+                if (/locked/i.test(error.message || '')) { await loadAssignments(); return; }
                 feedback.textContent = error.message || 'Could not reach the server.';
                 feedback.classList.add('is-error');
                 feedback.style.display = 'block';
                 button.disabled = false;
                 button.textContent = 'Try again';
+            }
+        });
+    });
+    document.querySelectorAll('[data-unsubmit-id]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const form = button.closest('.submission-form');
+            const feedback = form.querySelector('.submission-feedback');
+            if (!window.confirm('Unsubmit this assignment? Your response and attached file will be removed, and you can hand it in again before the due date.')) return;
+            button.disabled = true;
+            button.textContent = 'Unsubmitting...';
+            feedback.classList.remove('is-error');
+            try {
+                const res = await fetch(`/api/assignments/${button.dataset.unsubmitId}/submission`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Could not unsubmit this assignment.');
+                await loadAssignments();
+            } catch (error) {
+                feedback.textContent = error.message || 'Could not reach the server.';
+                feedback.classList.add('is-error');
+                feedback.style.display = 'block';
+                // The server says it's locked (due date just passed): show the locked view.
+                if (/locked/i.test(error.message || '')) { await loadAssignments(); return; }
+                button.disabled = false;
+                button.textContent = 'Unsubmit';
             }
         });
     });
@@ -205,7 +222,7 @@ async function loadAssignments() {
         if (!res.ok) throw new Error();
         const data = await res.json();
 
-        emptyEl.style.display = data.assignments.length === 0 ? 'flex' : 'none';
+        emptyEl.style.display = data.assignments.length === 0 ? 'block' : 'none';
         listEl.innerHTML = data.assignments.map((a) => `
             <article class="assignment-card" data-id="${a.id}">
                 <div>

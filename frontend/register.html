@@ -1,349 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Create Account</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root {
-    --purple-dark: #7c08b2;
-    --purple: #7b0f8c;
-    --purple-mid: #773dbe;
-    --purple-light: #a041d7;
-    --purple-accent: #b459de;
-    --gray-text: #9f8787;
-    --gray-placeholder: #aaa5a5;
-    --border-gray: #afabab;
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Inter', Arial, sans-serif;
-}
-
-html, body {
-    height: 100%;
-}
-
-body {
-    min-height: 100vh;
-    background: #f3f0f5;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-}
-
-.phone-frame {
-    width: 100%;
-    max-width: 402px;
-    min-height: 869px;
-    background: #ffffff;
-    border-radius: 24px;
-    overflow: hidden;
-    position: relative;
-    box-shadow: 0 20px 50px rgba(124, 8, 178, 0.2);
-}
-
-.header-image {
-    width: 100%;
-    height: 165px;
-    object-fit: cover;
-    display: block;
-}
-
-.content {
-    padding: 0 32px 32px;
-    position: relative;
-}
-
-.logo-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: -90px;
-    margin-bottom: 14px;
-    position: relative;
-    z-index: 2;
-}
-
-.logo-wrap img {
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    object-fit: cover;
-    box-shadow: 0 4px 12px rgba(166, 19, 224, 0.3);
-}
-
-h1.brand {
-    text-align: center;
-    color: var(--purple-dark);
-    font-size: 26px;
-    font-weight: 800;
-    margin-bottom: 12px;
-    letter-spacing: 0.02em;
-}
-
-h2.welcome {
-    text-align: center;
-    color: var(--purple-light);
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 4px;
-}
-
-.subtitle {
-    text-align: center;
-    color: var(--gray-text);
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 22px;
-}
-
-.input-group {
-    margin-bottom: 18px;
-}
-
-.input-group label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--purple);
-    font-weight: 700;
-    font-size: 14px;
-    margin-bottom: 8px;
-}
-
-.input-group label img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-}
-
-.input-group input {
-    width: 100%;
-    height: 46px;
-    padding: 0 14px;
-    border: 1px solid var(--border-gray);
-    border-radius: 6px;
-    outline: none;
-    font-size: 13px;
-    font-weight: 700;
-    color: #333;
-    box-shadow: 0 4px 4px rgba(109, 32, 191, 0.12);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.input-group input::placeholder {
-    color: var(--gray-placeholder);
-    font-weight: 700;
-}
-
-.input-group input:focus {
-    border-color: var(--purple-mid);
-    box-shadow: 0 0 0 3px rgba(119, 61, 190, 0.15);
-}
-
-#formError {
-    color: #dc2626;
-    font-size: 12px;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 12px;
-    display: none;
-}
-
-.login-btn {
-    width: 100%;
-    max-width: 168px;
-    display: block;
-    margin: 8px auto 0;
-    height: 46px;
-    background: var(--purple-mid);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.15s ease;
-}
-
-.login-btn:hover {
-    background: var(--purple-dark);
-    transform: translateY(-1px);
-}
-
-.login-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.divider {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 22px 0;
-}
-
-.divider::before,
-.divider::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--border-gray);
-}
-
-.divider span {
-    color: #988787;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.admin-btn {
-    width: 100%;
-    max-width: 168px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 0 auto;
-    height: 46px;
-    background: var(--purple-mid);
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.15s ease;
-}
-
-.admin-btn:hover {
-    background: var(--purple-dark);
-    transform: translateY(-1px);
-}
-
-.admin-btn img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    flex-shrink: 0;
-}
-
-.forgot-row {
-    text-align: center;
-    margin-top: 16px;
-}
-
-.forgot-row a {
-    color: var(--purple);
-    font-size: 12px;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.forgot-row a:hover {
-    text-decoration: underline;
-}
-
-.register {
-    text-align: center;
-    margin-top: 14px;
-    color: var(--gray-text);
-    font-size: 12px;
-}
-
-.register a {
-    color: var(--purple-mid);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.register a:hover {
-    text-decoration: underline;
-}
-
-@media (max-width: 420px) {
-    body { padding: 0; }
-    .phone-frame { border-radius: 0; min-height: 100vh; }
-}
-
-/* ---- Create account page ---- */
-html, body { height: auto; min-height: 100%; }
-body.auth-page { padding-block: 32px; }
-.auth-page .subtitle { margin-bottom: 20px; }
-
-.signup-steps { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: #8a8295; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.signup-steps::after { content: ""; flex: 1; height: 1px; background: #eee9f2; }
-.signup-steps + .signup-steps { margin-top: 6px; }
-.signup-section + .signup-section { margin-top: 8px; }
-
-.auth-page .signup-form .input-group { margin-bottom: 15px; }
-.auth-page .signup-form label.field-label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: #51465e; font-size: 13px; font-weight: 700; }
-.field-label svg { width: 16px; height: 16px; flex: 0 0 16px; stroke: #7046a5; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.field-label .optional { margin-left: auto; color: #aaa3b2; font-size: 11px; font-weight: 600; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-.auth-page .signup-form .input-group input[aria-invalid="true"] { border-color: #d64561; background: #fff8f9; }
-.auth-page .signup-form .input-group input[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px rgba(214, 69, 97, .12); }
-.auth-page .signup-form .input-group.is-valid input { border-color: #8cc4a4; }
-.field-hint, .field-error { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; line-height: 1.4; }
-.field-hint { color: #8a8295; }
-.field-error { display: none; color: #c23552; }
-.input-group.has-error .field-error { display: block; }
-.input-group.has-error .field-hint { display: none; }
-
-.strength { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
-.strength span { height: 4px; border-radius: 99px; background: #ece7f0; transition: background .2s ease; }
-.strength[data-score="1"] span:nth-child(-n+1) { background: #d64561; }
-.strength[data-score="2"] span:nth-child(-n+2) { background: #e0a030; }
-.strength[data-score="3"] span:nth-child(-n+3) { background: #7bb37f; }
-.strength[data-score="4"] span { background: #3f9a63; }
-.strength-label { display: block; margin-top: 6px; color: #8a8295; font-size: 11.5px; font-weight: 600; }
-.match-ok { display: none; margin: 6px 0 0; color: #3f9a63; font-size: 11.5px; font-weight: 700; }
-.input-group.is-valid .match-ok { display: block; }
-
-.auth-page .terms { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; padding: 12px 13px; color: #615771; background: #faf8fc; border: 1px solid #eee9f2; border-radius: 12px; font-size: 12px; font-weight: 600; line-height: 1.5; cursor: pointer; text-align: left; }
-.auth-page .terms input[type="checkbox"] { width: 17px; height: 17px; flex: 0 0 17px; margin: 1px 0 0; padding: 0; border-radius: 4px; box-shadow: none; accent-color: #7046a5; cursor: pointer; }
-.auth-page .terms.has-error { border-color: #f0b8c4; background: #fff8f9; }
-
-.auth-page #formError { display: none; margin: 0 0 12px; padding: 10px 12px; color: #a62a45; background: #fff4f6; border: 1px solid #f6d1d9; border-radius: 10px; font-size: 12.5px; font-weight: 600; text-align: left; }
-.auth-page .login-btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-.auth-page .login-btn.is-success { background: linear-gradient(135deg, #2f8a57, #3f9a63); }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .auth-page .login-btn .spinner { animation: none; } }
-
-@media (max-width: 520px) { body.auth-page { padding-block: 0; } }
-@media (max-width: 360px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
-</style>
-  <link rel="stylesheet" href="css/polish.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
 </head>
-<body class="auth-page student-auth-page">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
-    <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h4M14 13h3"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
-    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5Z"/><path d="M8 7h8"/></symbol>
-    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-5h6v5M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-</svg>
-<div class="phone-frame">
-    <img class="header-image" src="bg.jpg" alt="">
-    <div class="content">
-        <div class="logo-wrap">
-            <img src="logo.jpg" alt="Colegio de Kidapawan logo">
-        </div>
+<body class="auth-page auth-split student-auth-page auth-single">
+<main class="split-shell">
+    <section class="split-form">
 
-        <h1 class="brand">STUDY MATE</h1>
-        <h2 class="welcome">Create your student account</h2>
+        <p class="brand">Study Mate</p>
+        <h1 class="welcome">Create your student account</h1>
         <p class="subtitle">Use the same details as your school records.</p>
 
         <form id="registerForm" class="signup-form" novalidate>
@@ -351,13 +23,13 @@ body.auth-page { padding-block: 32px; }
                 <p class="signup-steps">About you</p>
 
                 <div class="input-group" data-field="fullName">
-                    <label class="field-label" for="fullName"><svg><use href="#i-user"/></svg>Full name</label>
+                    <label class="field-label" for="fullName">Full name</label>
                     <input type="text" id="fullName" name="fullName" placeholder="e.g. Juan Dela Cruz" autocomplete="name" maxlength="255" aria-describedby="fullNameError" required>
                     <p class="field-error" id="fullNameError"></p>
                 </div>
 
                 <div class="input-group" data-field="studentId">
-                    <label class="field-label" for="studentId"><svg><use href="#i-id"/></svg>Student ID</label>
+                    <label class="field-label" for="studentId">Student ID</label>
                     <input type="text" id="studentId" name="studentId" placeholder="e.g. TEST-S-00123" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="50" aria-describedby="studentIdHint studentIdError" required>
                     <p class="field-hint" id="studentIdHint">You can log in with this ID or your email.</p>
                     <p class="field-error" id="studentIdError"></p>
@@ -365,11 +37,11 @@ body.auth-page { padding-block: 32px; }
 
                 <div class="field-row">
                     <div class="input-group" data-field="course">
-                        <label class="field-label" for="course"><svg><use href="#i-book"/></svg>Course/Year <span class="optional">Optional</span></label>
+                        <label class="field-label" for="course">Course and year <span class="optional">Optional</span></label>
                         <input type="text" id="course" name="course" placeholder="e.g. BSIT-3" maxlength="100">
                     </div>
                     <div class="input-group" data-field="department">
-                        <label class="field-label" for="department"><svg><use href="#i-building"/></svg>Department <span class="optional">Optional</span></label>
+                        <label class="field-label" for="department">Department <span class="optional">Optional</span></label>
                         <input type="text" id="department" name="department" placeholder="e.g. CCS" maxlength="150">
                     </div>
                 </div>
@@ -379,13 +51,13 @@ body.auth-page { padding-block: 32px; }
                 <p class="signup-steps">Sign-in details</p>
 
                 <div class="input-group" data-field="email">
-                    <label class="field-label" for="email"><svg><use href="#i-mail"/></svg>Email</label>
+                    <label class="field-label" for="email">Email</label>
                     <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" spellcheck="false" aria-describedby="emailError" required>
                     <p class="field-error" id="emailError"></p>
                 </div>
 
                 <div class="input-group" data-field="password">
-                    <label class="field-label" for="password"><svg><use href="#i-lock"/></svg>Password</label>
+                    <label class="field-label" for="password">Password</label>
                     <input type="password" id="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" aria-describedby="passwordStrength passwordError" required>
                     <div class="strength" id="strengthBar" data-score="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
                     <span class="strength-label" id="passwordStrength" aria-live="polite">Use 8 or more characters with a mix of letters, numbers, and symbols.</span>
@@ -393,23 +65,76 @@ body.auth-page { padding-block: 32px; }
                 </div>
 
                 <div class="input-group" data-field="confirmPassword">
-                    <label class="field-label" for="confirmPassword"><svg><use href="#i-lock"/></svg>Confirm password</label>
+                    <label class="field-label" for="confirmPassword">Confirm password</label>
                     <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter your password" autocomplete="new-password" aria-describedby="confirmPasswordError" required>
-                    <p class="match-ok">✓ Passwords match</p>
+                    <p class="match-ok">Passwords match</p>
                     <p class="field-error" id="confirmPasswordError"></p>
                 </div>
             </div>
 
             <label class="terms" id="termsBox"><input type="checkbox" id="confirmStudent"> <span>I confirm I'm a student of Colegio de Kidapawan and the details above are correct.</span></label>
+            <label class="terms" id="agreeBox"><input type="checkbox" id="agreeTerms"> <span>I have read and agree to the <button type="button" class="terms-link" id="openTerms">Terms and Conditions</button>.</span></label>
 
             <p id="formError" role="alert"></p>
 
             <button type="submit" class="login-btn" id="submitBtn">Create account</button>
         </form>
 
-        <p class="register">Already have an account? <a href="login.html">Log in</a></p>
+        <p class="register">Already have an account? <a href="login.html">Sign in</a></p>
+    </section>
+</main>
+
+<dialog class="terms-dialog" id="termsDialog" aria-labelledby="termsTitle">
+    <div class="terms-head">
+        <h2 id="termsTitle">Terms and Conditions</h2>
+        <button type="button" class="terms-close" id="closeTerms" aria-label="Close">&times;</button>
     </div>
-</div>
+    <div class="terms-body" tabindex="0">
+        <p class="terms-updated">Last updated: December 3, 2026</p>
+        <p>These terms cover your use of Study Mate, the student portal of Colegio de Kidapawan. By creating an account you agree to them.</p>
+
+        <h3>1. Who can sign up</h3>
+        <p>Study Mate is for currently enrolled students of Colegio de Kidapawan. Use your own name and Student ID, exactly as they appear in your school records. Accounts made with someone else’s details will be removed.</p>
+
+        <h3>2. Your account</h3>
+        <ul>
+            <li>Keep your password private and don’t share your account.</li>
+            <li>You are responsible for everything done through your account.</li>
+            <li>If you think someone else has used your account, change your password and tell your instructor or the school’s IT office.</li>
+        </ul>
+
+        <h3>3. Using Study Mate</h3>
+        <p>Use Study Mate for your studies only. You agree not to:</p>
+        <ul>
+            <li>submit work that isn’t your own, or help others cheat;</li>
+            <li>post anything offensive, threatening or false;</li>
+            <li>try to get into other people’s accounts or parts of the system you aren’t allowed to use;</li>
+            <li>upload viruses or anything meant to harm the system.</li>
+        </ul>
+
+        <h3>4. Your work</h3>
+        <p>Assignments and notes you upload stay yours. You allow your instructors and the school to view, check and grade them as part of your classes.</p>
+
+        <h3>5. Your personal information</h3>
+        <p>We collect your name, Student ID, email, course and department to run your account, your classes and your schedule. The school handles this information in line with the Data Privacy Act of 2012 (Republic Act No. 10173) and does not sell it. You can ask the school to see or correct your information.</p>
+
+        <h3>6. Breaking these terms</h3>
+        <p>If you break these terms, the school may suspend or close your account and may apply its own student discipline rules.</p>
+
+        <h3>7. Availability</h3>
+        <p>We try to keep Study Mate running, but it may sometimes be down for maintenance or because of problems we can’t control. Keep your own copies of important work.</p>
+
+        <h3>8. Changes to these terms</h3>
+        <p>We may update these terms. If the changes are important, we’ll tell you in Study Mate. Using Study Mate after a change means you accept the new terms.</p>
+
+        <h3>9. Questions</h3>
+        <p>For questions about these terms or your information, contact the Colegio de Kidapawan registrar or IT office.</p>
+    </div>
+    <div class="terms-actions">
+        <button type="button" class="btn-secondary" id="declineTerms">Close</button>
+        <button type="button" class="login-btn" id="acceptTerms">I agree</button>
+    </div>
+</dialog>
 
 <script>
 const form = document.getElementById('registerForm');
@@ -486,6 +211,24 @@ Object.keys(validators).forEach((name) => {
 
 $('confirmStudent').addEventListener('change', () => termsBox.classList.remove('has-error'));
 
+const agreeBox = $('agreeBox');
+const termsDialog = $('termsDialog');
+$('agreeTerms').addEventListener('change', () => agreeBox.classList.remove('has-error'));
+$('openTerms').addEventListener('click', (e) => {
+    e.preventDefault();   // don't toggle the checkbox; just open the terms
+    termsDialog.showModal();
+    termsDialog.querySelector('.terms-body').scrollTop = 0;
+});
+$('closeTerms').addEventListener('click', () => termsDialog.close());
+$('declineTerms').addEventListener('click', () => termsDialog.close());
+$('acceptTerms').addEventListener('click', () => {
+    $('agreeTerms').checked = true;
+    agreeBox.classList.remove('has-error');
+    termsDialog.close();
+    $('agreeTerms').focus();
+});
+termsDialog.addEventListener('click', (e) => { if (e.target === termsDialog) termsDialog.close(); });
+
 function showFormError(msg) {
     formErrorEl.textContent = msg;
     formErrorEl.style.display = 'block';
@@ -504,7 +247,9 @@ form.addEventListener('submit', async (e) => {
     names.forEach((name) => touched.add(name));
     const invalid = names.filter((name) => !validateField(name));
     const agreed = $('confirmStudent').checked;
+    const acceptedTerms = $('agreeTerms').checked;
     termsBox.classList.toggle('has-error', !agreed);
+    agreeBox.classList.toggle('has-error', !acceptedTerms);
 
     if (invalid.length) {
         $(invalid[0]).focus();
@@ -513,6 +258,11 @@ form.addEventListener('submit', async (e) => {
     if (!agreed) {
         showFormError('Please confirm that you’re a student and your details are correct.');
         $('confirmStudent').focus();
+        return;
+    }
+    if (!acceptedTerms) {
+        showFormError('Please read and agree to the Terms and Conditions.');
+        $('agreeTerms').focus();
         return;
     }
 
@@ -548,7 +298,7 @@ form.addEventListener('submit', async (e) => {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         submitBtn.classList.add('is-success');
-        submitBtn.textContent = '✓ Account created';
+        submitBtn.textContent = 'Account created';
         window.setTimeout(() => { window.location.href = 'student-dashboard.html'; }, 700);
     } catch (err) {
         showFormError('Couldn’t reach the server. Check that Study Mate is running and try again.');

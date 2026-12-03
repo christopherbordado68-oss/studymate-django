@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -63,7 +64,7 @@ class StudyMateTestCase(TestCase):
         return client
 
     def post_assignment(self, client=None, **overrides):
-        data = {'title': 'Essay', 'content': 'Write a short essay.', 'dueDate': '2026-06-01', 'sectionIds': [self.section.id]}
+        data = {'title': 'Essay', 'content': 'Write a short essay.', 'dueDate': '2099-06-01', 'sectionIds': [self.section.id]}
         data.update(overrides)
         return (client or self.client_for(self.instructor)).post('/api/assignments', data, format='json')
 
@@ -146,6 +147,23 @@ class AuthenticationTests(StudyMateTestCase):
         self.assertEqual(updated.status_code, 200)
         self.student.refresh_from_db()
         self.assertEqual(self.student.full_name, 'Samantha Student')
+
+    def test_students_can_update_course_and_department_but_not_student_id(self):
+        self.student.student_id = 'TEST-S-0042'
+        self.student.save()
+        client = self.client_for(self.student)
+        response = client.patch('/api/me', {'course': ' BSIT-3 ', 'department': 'CCS', 'studentId': 'HACKED'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.student.refresh_from_db()
+        self.assertEqual((self.student.course, self.student.department, self.student.student_id), ('BSIT-3', 'CCS', 'TEST-S-0042'))
+        self.assertEqual(client.patch('/api/me', {'course': 'x' * 101}, format='json').status_code, 400)
+
+    def test_staff_profile_update_ignores_student_fields(self):
+        client = self.client_for(self.admin)
+        self.assertEqual(client.patch('/api/me', {'fullName': 'Head Admin', 'course': 'BSIT'}, format='json').status_code, 200)
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.full_name, 'Head Admin')
+        self.assertIsNone(self.admin.course)
 
 
 class AccountManagementTests(StudyMateTestCase):
@@ -300,12 +318,11 @@ class AssignmentWorkflowTests(StudyMateTestCase):
             self.assertEqual(instructor.patch(url, {'grade': grade}, format='json').status_code, 200, grade)
         self.assertEqual(self.client_for(self.other_instructor).patch(url, {'grade': '50'}, format='json').status_code, 404)
 
-    def test_resubmitting_updates_one_record_and_clears_the_old_grade(self):
+    def test_resubmitting_before_grading_updates_one_record(self):
         assignment_id = self.post_assignment().data['assignment']['id']
         student = self.client_for(self.student)
         url = f'/api/assignments/{assignment_id}/submission'
-        submission_id = student.post(url, {'response': 'First'}, format='multipart').data['submission']['id']
-        self.client_for(self.instructor).patch(f'/api/submissions/{submission_id}/review', {'grade': '80'}, format='json')
+        student.post(url, {'response': 'First'}, format='multipart')
 
         for _ in range(3):
             response = student.post(url, {'response': 'Revised'}, format='multipart')
@@ -314,7 +331,23 @@ class AssignmentWorkflowTests(StudyMateTestCase):
         submissions = AssignmentSubmission.objects.filter(assignment_id=assignment_id, student=self.student)
         self.assertEqual(submissions.count(), 1)
         self.assertEqual(submissions.get().response, 'Revised')
-        self.assertIsNone(submissions.get().grade)
+
+    def test_graded_submission_is_locked_even_before_the_due_date(self):
+        assignment_id = self.post_assignment().data['assignment']['id']  # due in 2099
+        student = self.client_for(self.student)
+        url = f'/api/assignments/{assignment_id}/submission'
+        submission_id = student.post(url, {'response': 'First'}, format='multipart').data['submission']['id']
+        self.client_for(self.instructor).patch(f'/api/submissions/{submission_id}/review', {'grade': '80', 'feedback': 'Good'}, format='json')
+
+        changed = student.post(url, {'response': 'Revised'}, format='multipart')
+        self.assertEqual(changed.status_code, 403)
+        self.assertIn('graded', changed.data['error'])
+        self.assertEqual(student.delete(url).status_code, 403)
+
+        kept = AssignmentSubmission.objects.get(id=submission_id)
+        self.assertEqual((kept.response, float(kept.grade), kept.feedback), ('First', 80.0, 'Good'))
+        # The instructor can still change the grade.
+        self.assertEqual(self.client_for(self.instructor).patch(f'/api/submissions/{submission_id}/review', {'grade': '85'}, format='json').status_code, 200)
 
     def test_file_submissions_are_validated_and_only_visible_to_owner_and_instructor(self):
         assignment_id = self.post_assignment().data['assignment']['id']
@@ -337,6 +370,46 @@ class AssignmentWorkflowTests(StudyMateTestCase):
             download.close()
         self.assertEqual(self.client_for(self.other_student).get(file_url).status_code, 404)
         self.assertEqual(self.client_for(self.other_instructor).get(file_url).status_code, 404)
+
+    def test_student_can_unsubmit_before_the_due_date(self):
+        assignment_id = self.post_assignment(dueDate='2099-06-01T17:00:00Z').data['assignment']['id']
+        student = self.client_for(self.student)
+        url = f'/api/assignments/{assignment_id}/submission'
+        self.assertEqual(student.delete(url).status_code, 404)  # nothing to unsubmit yet
+
+        good = SimpleUploadedFile('essay.pdf', b'%PDF-1.4 sample', content_type='application/pdf')
+        student.post(url, {'file': good, 'response': 'Draft'}, format='multipart')
+        self.assertFalse(student.get('/api/assignments').data['assignments'][0]['is_past_due'])
+        self.assertEqual(student.delete(url).status_code, 200)
+        self.assertFalse(AssignmentSubmission.objects.filter(assignment_id=assignment_id).exists())
+        self.assertEqual(student.post(url, {'response': 'Final'}, format='multipart').status_code, 200)
+
+    def test_submission_is_locked_once_the_due_date_has_passed(self):
+        assignment_id = self.post_assignment(dueDate='2000-01-01T08:00:00Z').data['assignment']['id']
+        student = self.client_for(self.student)
+        url = f'/api/assignments/{assignment_id}/submission'
+
+        # A first, late submission is still accepted...
+        self.assertEqual(student.post(url, {'response': 'Late answer'}, format='multipart').status_code, 200)
+        self.assertTrue(student.get('/api/assignments').data['assignments'][0]['is_past_due'])
+        # ...but after that it can't be changed or withdrawn.
+        changed = student.post(url, {'response': 'Edited'}, format='multipart')
+        self.assertEqual(changed.status_code, 403)
+        self.assertIn('locked', changed.data['error'])
+        self.assertEqual(student.delete(url).status_code, 403)
+        self.assertEqual(AssignmentSubmission.objects.get(assignment_id=assignment_id).response, 'Late answer')
+
+    def test_date_only_due_dates_close_at_the_end_of_that_day(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .views import assignment_deadline, is_past_due
+        today = timezone.localdate()
+        due_today = Assignment(due_date=today.isoformat())
+        self.assertEqual(assignment_deadline(due_today).date(), today + timedelta(days=1))
+        self.assertFalse(is_past_due(due_today))
+        self.assertTrue(is_past_due(Assignment(due_date=(today - timedelta(days=1)).isoformat())))
+        self.assertFalse(is_past_due(Assignment(due_date=None)))
+        self.assertFalse(is_past_due(Assignment(due_date='not a date')))
 
     def test_school_wide_assignments_remain_visible_to_every_student(self):
         Assignment.objects.create(user=self.admin, title='Orientation', is_school_wide=True)
@@ -366,6 +439,25 @@ class AnnouncementScheduleNoteTests(StudyMateTestCase):
         self.assertEqual(student.post('/api/notifications', {'type': 'bogus'}, format='json').status_code, 400)
         student.post('/api/notifications', {'type': 'announcement'}, format='json')
         self.assertEqual(student.get('/api/notifications').data['unread_by_type']['announcement'], 0)
+
+    def test_only_the_posting_instructor_can_edit_an_announcement(self):
+        instructor = self.client_for(self.instructor)
+        posted = instructor.post('/api/announcements', {'title': 'Exam week', 'content': 'Bring IDs'}, format='json').data['announcement']
+        self.assertIsNone(posted['updated_at'])
+        url = f"/api/announcements/{posted['id']}"
+
+        self.assertEqual(self.client_for(self.other_instructor).patch(url, {'title': 'Hijacked'}, format='json').status_code, 404)
+        self.assertEqual(self.client_for(self.student).patch(url, {'title': 'Hijacked'}, format='json').status_code, 403)
+        self.assertEqual(instructor.patch(url, {'title': '  '}, format='json').status_code, 400)
+        self.assertEqual(instructor.patch(url, {'content': 'x' * 20_001}, format='json').status_code, 400)
+
+        edited = instructor.patch(url, {'title': 'Exam week moved', 'content': 'Now on Friday'}, format='json')
+        self.assertEqual(edited.status_code, 200)
+        self.assertIsNotNone(edited.data['announcement']['updated_at'])
+
+        seen = self.client_for(self.student).get('/api/announcements').data['announcements'][0]
+        self.assertEqual((seen['title'], seen['content']), ('Exam week moved', 'Now on Friday'))
+        self.assertIsNotNone(seen['updated_at'])
 
     def test_schedule_items_are_validated_and_shown_only_to_the_section(self):
         instructor = self.client_for(self.instructor)
@@ -548,6 +640,86 @@ class CalendarFeedTests(StudyMateTestCase):
         self.assertEqual(APIClient().get(new).status_code, 404)
         self.assertEqual(APIClient().get('/api/calendar/nope.ics').status_code, 404)
         self.assertEqual(self.client_for(self.admin).get('/api/calendar/link').status_code, 403)
+
+
+@override_settings(EMAIL_NOTIFICATIONS_ASYNC=False, SITE_URL='https://studymate.example')
+class EmailNotificationTests(StudyMateTestCase):
+    """New assignments, announcements and due-date reminders are emailed to
+    the right students, one personal email each, and only if they want them."""
+
+    def post_and_send(self, send):
+        # Emails go out after the database commit; run those callbacks now.
+        with self.captureOnCommitCallbacks(execute=True):
+            response = send()
+        return response
+
+    def test_new_assignment_emails_only_students_in_its_sections(self):
+        response = self.post_and_send(lambda: self.post_assignment(
+            title='Lab 3', content='Build a <form> page.', dueDate='2099-06-01T15:59:00Z'))
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, [self.student.email])
+        self.assertEqual(message.subject, 'New assignment: Lab 3')
+        self.assertIn('Hi Sam,', message.body)
+        self.assertIn('Posted by Ina Teacher.', message.body)
+        self.assertIn('Due Monday, Jun 1, 11:59 PM.', message.body)  # 15:59 UTC is 11:59 PM in Manila
+        self.assertIn('http://testserver/assignments.html', message.body)
+        html = message.alternatives[0][0]
+        self.assertIn('Build a &lt;form&gt; page.', html)
+        self.assertNotIn('<form>', html)
+
+    def test_students_can_turn_emails_off_from_their_profile(self):
+        student = self.client_for(self.student)
+        self.assertTrue(student.get('/api/me').data['user']['email_notifications'])
+        self.assertEqual(student.patch('/api/me', {'emailNotifications': 'no'}, format='json').status_code, 400)
+        off = student.patch('/api/me', {'emailNotifications': False}, format='json')
+        self.assertEqual(off.status_code, 200)
+        self.assertFalse(off.data['user']['email_notifications'])
+        self.assertEqual(off.data['user']['full_name'], 'Sam Student')  # other details untouched
+
+        self.post_and_send(lambda: self.post_assignment())
+        self.assertEqual(mail.outbox, [])
+
+    def test_announcements_email_each_active_student_separately(self):
+        User.objects.create_user(email='gone@example.com', password=PASSWORD, role='student', status='inactive')
+        self.post_and_send(lambda: self.client_for(self.instructor).post(
+            '/api/announcements', {'title': 'No classes <Friday>', 'content': 'Campus closed.'}, format='json'))
+        recipients = sorted(m.to[0] for m in mail.outbox)
+        self.assertEqual(recipients, [self.other_student.email, self.student.email])
+        self.assertTrue(all(len(m.to) == 1 for m in mail.outbox))  # nobody sees other addresses
+        self.assertEqual(mail.outbox[0].subject, 'Announcement: No classes <Friday>')
+        self.assertIn('No classes &lt;Friday&gt;', mail.outbox[0].alternatives[0][0])
+
+    def test_due_reminders_go_once_to_students_who_have_not_submitted(self):
+        from datetime import timedelta
+        from io import StringIO
+        from django.core.management import call_command
+        from django.utils import timezone
+
+        soon = (timezone.now() + timedelta(hours=5)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        later = (timezone.now() + timedelta(days=3)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        self.post_assignment(title='Due soon', dueDate=soon)
+        self.post_assignment(title='Due later', dueDate=later)
+        classmate = User.objects.create_user(email='classmate@example.com', password=PASSWORD, role='student',
+                                             full_name='Cara Mate')
+        self.section.students.add(classmate)
+        due_soon = Assignment.objects.get(title='Due soon')
+        AssignmentSubmission.objects.create(assignment=due_soon, student=classmate, response='Done')
+        mail.outbox.clear()
+
+        call_command('send_due_reminders', stdout=StringIO())
+        self.assertEqual([m.to for m in mail.outbox], [[self.student.email]])
+        self.assertEqual(mail.outbox[0].subject, 'Due soon: Due soon')
+        self.assertIn('https://studymate.example/assignments.html', mail.outbox[0].body)
+
+        call_command('send_due_reminders', stdout=StringIO())  # running again sends nothing new
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_date_only_due_dates_read_as_end_of_that_day(self):
+        from .emails import due_label
+        self.assertEqual(due_label(Assignment(due_date='2026-12-06')), 'end of day, Sunday, Dec 6')
+        self.assertEqual(due_label(Assignment(due_date='')), '')
 
 
 class SeedDemoCommandTests(TestCase):

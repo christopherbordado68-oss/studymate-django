@@ -1,38 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Manage Schedule</title>
-<link rel="stylesheet" href="css/portal.css">
-<style>
-form { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-</style>
-  <link rel="stylesheet" href="css/polish.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body>
+<body class="inner-page split-page">
 <div class="phone-frame">
     <div class="top-bar">
-        <a href="instructor-dashboard.html" class="back-link">&larr;</a>
-        <h1>Manage Schedule</h1>
+        <a href="instructor-dashboard.html" class="back-link" aria-label="Back">&larr;</a>
+        <h1>Class schedule</h1>
     </div>
     <div class="content">
-        <form id="createForm">
+        <form id="createForm" aria-labelledby="formTitle">
+            <h2 class="form-title" id="formTitle">Add a class</h2>
             <div class="input-group">
                 <label for="sectionId">Class section</label>
                 <select id="sectionId" required>
                     <option value="">Loading your sections...</option>
                 </select>
-                <small id="sectionHelp" style="display:block; margin-top:6px; color:#7a6f86; font-size:12px;">Only students on this section's roster will see the schedule item.</small>
+                <small id="sectionHelp">Only students on this section's roster will see the schedule item.</small>
             </div>
             <div class="input-group">
                 <label for="day">Day</label>
                 <select id="day" required>
                     <option value="">Select a day</option>
-                    <option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option>
-                    <option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option>
+                    <option value="MONDAY">Monday</option><option value="TUESDAY">Tuesday</option><option value="WEDNESDAY">Wednesday</option>
+                    <option value="THURSDAY">Thursday</option><option value="FRIDAY">Friday</option><option value="SATURDAY">Saturday</option><option value="SUNDAY">Sunday</option>
                 </select>
             </div>
             <div class="input-group">
@@ -41,25 +42,26 @@ form { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee;
             </div>
             <div class="two-col">
                 <div class="input-group">
-                    <label for="startTime">Start Time</label>
+                    <label for="startTime">Starts</label>
                     <input type="text" id="startTime" placeholder="e.g. 7:30 AM">
                 </div>
                 <div class="input-group">
-                    <label for="endTime">End Time</label>
-                    <input type="text" id="endTime" placeholder="optional">
+                    <label for="endTime">Ends <span class="optional">Optional</span></label>
+                    <input type="text" id="endTime" placeholder="e.g. 9:00 AM">
                 </div>
             </div>
             <div class="input-group">
-                <label for="color">Color</label>
-                <input type="color" id="color" value="#773dbe" style="height:40px;">
+                <label for="color">Colour on the schedule</label>
+                <input type="color" id="color" value="#4a2770">
             </div>
             <p id="formMessage"></p>
-            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add Schedule Item</button>
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Add to schedule</button>
         </form>
 
+        <h2 class="list-heading">Your schedule</h2>
         <div id="list"></div>
-        <div id="loadingState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">Loading...</div>
-        <div id="emptyState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">No schedule items yet.</div>
+        <div id="loadingState" style="display:none">Loading...</div>
+        <div id="emptyState" style="display:none">No classes on the schedule yet.</div>
     </div>
 </div>
 
@@ -104,7 +106,7 @@ async function loadSections() {
         return;
     }
     sectionSelect.innerHTML = '<option value="">Select a section</option>' + sections.map((section) =>
-        `<option value="${section.id}">${escapeHtml(section.course)} ${escapeHtml(section.section)} · ${escapeHtml(section.subject)}</option>`
+        `<option value="${section.id}">${escapeHtml(section.course)} ${escapeHtml(section.section)}, ${escapeHtml(section.subject)}</option>`
     ).join('');
 }
 
@@ -185,7 +187,7 @@ form.addEventListener('submit', async (e) => {
         const data = await res.json();
         if (!res.ok) {
             messageEl.textContent = data.error || 'Something went wrong.';
-            messageEl.style.color = '#dc2626';
+            messageEl.style.color = '#b42318';
             messageEl.style.display = 'block';
             return;
         }

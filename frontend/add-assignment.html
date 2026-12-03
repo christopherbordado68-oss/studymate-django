@@ -1,18 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Post Assignment</title>
-<link rel="stylesheet" href="css/portal.css">
-  <link rel="stylesheet" href="css/polish.css?v=section-assignment-1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body>
+<body class="inner-page">
 <div class="phone-frame">
     <div class="top-bar">
-        <a href="admin-assignments.html" class="back-link">&larr;</a>
-        <h1>Post Assignment</h1>
+        <a href="admin-assignments.html" class="back-link" aria-label="Back">&larr;</a>
+        <h1>Post an assignment</h1>
     </div>
     <div class="content">
         <form id="assignmentForm">
@@ -32,7 +36,7 @@
             </div>
             <div class="input-group">
                 <label for="content">Details</label>
-                <textarea id="content" rows="6" placeholder="Assignment instructions..."></textarea>
+                <textarea id="content" rows="6" placeholder="What students need to do and hand in"></textarea>
             </div>
 
             <p id="formMessage" role="alert" aria-live="polite"></p>
@@ -77,8 +81,8 @@ async function initialize() {
         classSectionsEl.innerHTML = classes.map((item) => `
             <label class="assignment-section-option">
                 <input type="checkbox" name="sectionIds" value="${item.id}">
-                <span><strong>${escapeHtml(item.course)} ${escapeHtml(item.section)} · ${escapeHtml(item.subject)}</strong>
-                    <small>${escapeHtml(item.department)}${item.academic_year ? ` · ${escapeHtml(item.academic_year)}` : ''} · ${item.student_count} students</small>
+                <span><strong>${escapeHtml(item.course)} ${escapeHtml(item.section)}, ${escapeHtml(item.subject)}</strong>
+                    <small>${escapeHtml(item.department)}${item.academic_year ? `, ${escapeHtml(item.academic_year)}` : ''}, ${item.student_count} students</small>
                 </span>
             </label>`).join('');
         submitBtn.disabled = false;
@@ -94,7 +98,7 @@ form.addEventListener('submit', async (e) => {
     const sectionIds = [...form.querySelectorAll('input[name="sectionIds"]:checked')].map((input) => Number(input.value));
     if (!sectionIds.length) {
         messageEl.textContent = 'Choose at least one class section.';
-        messageEl.style.color = '#b83c42';
+        messageEl.style.color = '#b42318';
         messageEl.style.display = 'block';
         return;
     }
@@ -119,14 +123,14 @@ form.addEventListener('submit', async (e) => {
         const data = await res.json();
         if (!res.ok) {
             messageEl.textContent = data.error || 'Something went wrong.';
-            messageEl.style.color = '#dc2626';
+            messageEl.style.color = '#b42318';
             messageEl.style.display = 'block';
             return;
         }
         window.location.href = 'assignment-saved.html';
     } catch (err) {
         messageEl.textContent = 'Could not reach the server.';
-        messageEl.style.color = '#dc2626';
+        messageEl.style.color = '#b42318';
         messageEl.style.display = 'block';
     } finally {
         submitBtn.disabled = false;

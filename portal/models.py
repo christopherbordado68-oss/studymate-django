@@ -42,6 +42,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     # Secret for the read-only calendar feed (.ics). Calendar apps cannot send
     # a Bearer token, so the feed URL itself carries this random value.
     calendar_token = models.CharField(max_length=64, unique=True, blank=True, null=True)
+    # Students can turn off emails about new work, announcements and due dates.
+    email_notifications = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
@@ -128,11 +130,25 @@ class AssignmentSubmission(models.Model):
         return f'{self.student.email} — {self.assignment.title}'
 
 
+class DueReminder(models.Model):
+    """Records that a student was emailed a due-date reminder, so the
+    reminder command never sends the same one twice."""
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name='due_reminders')
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='due_reminders')
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['assignment', 'student'], name='unique_due_reminder'),
+        ]
+
+
 class Announcement(models.Model):
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, blank=True, null=True, related_name='announcements')
     title = models.CharField(max_length=255)
     content = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(blank=True, null=True)  # set only when an instructor edits it
 
     class Meta:
         ordering = ['-created_at']

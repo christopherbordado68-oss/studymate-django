@@ -1,46 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Manage Announcements</title>
-<link rel="stylesheet" href="css/portal.css">
-<style>
-.announcement-card {
-    border: 1px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 12px;
-    display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
-}
-.announcement-card .title { font-weight: 800; font-size: 14px; color: #111; margin-bottom: 4px; }
-.announcement-card .body { font-size: 12px; color: #666; }
-.announcement-card .delete-btn { background: #fde8e8; color: #dc2626; border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-form { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
-</style>
-  <link rel="stylesheet" href="css/polish.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body>
+<body class="inner-page split-page">
 <div class="phone-frame">
     <div class="top-bar">
-        <a href="instructor-dashboard.html" class="back-link">&larr;</a>
-        <h1>Manage Announcements</h1>
+        <a href="instructor-dashboard.html" class="back-link" aria-label="Back">&larr;</a>
+        <h1>Announcements</h1>
     </div>
     <div class="content">
-        <form id="createForm">
+        <form id="createForm" aria-labelledby="formTitle">
+            <h2 class="form-title" id="formTitle">Post an announcement</h2>
             <div class="input-group">
                 <label for="title">Title</label>
                 <input type="text" id="title" required placeholder="e.g. Midterm Examination">
             </div>
             <div class="input-group">
                 <label for="body">Message</label>
-                <textarea id="body" rows="3" placeholder="Announcement details..."></textarea>
+                <textarea id="body" rows="3" placeholder="What students need to know"></textarea>
             </div>
             <p id="formMessage"></p>
-            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Post Announcement</button>
+            <div class="announcement-form-actions">
+                <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Post announcement</button>
+                <button type="button" class="btn btn-secondary" id="cancelEdit" hidden>Cancel</button>
+            </div>
         </form>
 
+        <h2 class="list-heading">Posted announcements</h2>
         <div id="list"></div>
-        <div id="loadingState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">Loading...</div>
-        <div id="emptyState" style="text-align:center; color:#9f8787; font-weight:700; padding:20px; display:none;">No announcements yet.</div>
+        <div id="loadingState" style="display:none">Loading...</div>
+        <div id="emptyState" style="display:none">No announcements yet.</div>
     </div>
 </div>
 
@@ -64,6 +63,41 @@ const submitBtn = document.getElementById('submitBtn');
 const listEl = document.getElementById('list');
 const loadingEl = document.getElementById('loadingState');
 const emptyEl = document.getElementById('emptyState');
+const formTitleEl = document.getElementById('formTitle');
+const cancelEditBtn = document.getElementById('cancelEdit');
+const titleInput = document.getElementById('title');
+const bodyInput = document.getElementById('body');
+let announcements = [];
+let editingId = null;
+
+function formatDate(value) {
+    return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function startEdit(id) {
+    const a = announcements.find((item) => String(item.id) === String(id));
+    if (!a) return;
+    editingId = a.id;
+    titleInput.value = a.title;
+    bodyInput.value = a.content || '';
+    formTitleEl.textContent = 'Edit announcement';
+    submitBtn.textContent = 'Save changes';
+    cancelEditBtn.hidden = false;
+    messageEl.style.display = 'none';
+    listEl.querySelectorAll('.announcement-card').forEach((card) => card.classList.toggle('is-editing', card.dataset.id === String(a.id)));
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    titleInput.focus({ preventScroll: true });
+}
+
+function stopEdit() {
+    editingId = null;
+    form.reset();
+    formTitleEl.textContent = 'Post an announcement';
+    submitBtn.textContent = 'Post announcement';
+    cancelEditBtn.hidden = true;
+    listEl.querySelectorAll('.is-editing').forEach((card) => card.classList.remove('is-editing'));
+}
+cancelEditBtn.addEventListener('click', stopEdit);
 
 // Escapes text for HTML element content AND attribute values (quotes included).
 function escapeHtml(value) {
@@ -78,20 +112,27 @@ async function loadAnnouncements() {
         const res = await fetch('/api/announcements', { headers: { Authorization: `Bearer ${token}` } });
         if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
         const data = await res.json();
-        emptyEl.style.display = data.announcements.length === 0 ? 'block' : 'none';
-        listEl.innerHTML = data.announcements.map((a) => `
-            <article class="announcement-card admin-announcement-card" data-id="${a.id}">
+        announcements = data.announcements;
+        emptyEl.style.display = announcements.length === 0 ? 'block' : 'none';
+        listEl.innerHTML = announcements.map((a) => `
+            <article class="announcement-card admin-announcement-card${String(a.id) === String(editingId) ? ' is-editing' : ''}" data-id="${a.id}">
                 <div class="announcement-copy">
                     <div class="announcement-card-meta">
-                        <span class="announcement-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l9 5V4l-9 5H5a2 2 0 0 0-2 2ZM7 15l2 6h4l-2.5-4.6"></path><path d="M18 9a4 4 0 0 1 0 6"></path></svg>School update</span>
-                        <time class="date" datetime="${escapeHtml(a.created_at)}">${new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+                        <time class="date" datetime="${escapeHtml(a.created_at)}">${formatDate(a.created_at)}</time>
+                        ${a.updated_at ? `<span class="announcement-edited">Edited ${formatDate(a.updated_at)}</span>` : ''}
                     </div>
                     <h2 class="title">${escapeHtml(a.title)}</h2>
                     <p class="body">${escapeHtml(a.content)}</p>
                 </div>
-                <button class="delete-btn" aria-label="Delete ${escapeHtml(a.title)} announcement"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"></path></svg><span>Delete</span></button>
+                <div class="announcement-card-actions">
+                    <button type="button" class="edit-btn" aria-label="Edit ${escapeHtml(a.title)} announcement"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg><span>Edit</span></button>
+                    <button type="button" class="delete-btn" aria-label="Delete ${escapeHtml(a.title)} announcement"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"></path></svg><span>Delete</span></button>
+                </div>
             </article>
         `).join('');
+        listEl.querySelectorAll('.edit-btn').forEach((btn) => {
+            btn.addEventListener('click', () => startEdit(btn.closest('.announcement-card').dataset.id));
+        });
         listEl.querySelectorAll('.delete-btn').forEach((btn) => {
             btn.addEventListener('click', () => deleteAnnouncement(btn.closest('.announcement-card').dataset.id));
         });
@@ -101,6 +142,7 @@ async function loadAnnouncements() {
 }
 
 async function deleteAnnouncement(id) {
+    if (String(id) === String(editingId)) stopEdit();
     await fetch(`/api/announcements/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     loadAnnouncements();
 }
@@ -111,20 +153,20 @@ form.addEventListener('submit', async (e) => {
     submitBtn.disabled = true;
 
     try {
-        const res = await fetch('/api/announcements', {
-            method: 'POST',
+        const res = await fetch(editingId ? `/api/announcements/${editingId}` : '/api/announcements', {
+            method: editingId ? 'PATCH' : 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ title: document.getElementById('title').value.trim(), content: document.getElementById('body').value.trim() })
+            body: JSON.stringify({ title: titleInput.value.trim(), content: bodyInput.value.trim() })
         });
         if (res.status === 401 || res.status === 403) { window.location.href = 'admin-login.html'; return; }
         const data = await res.json();
         if (!res.ok) {
             messageEl.textContent = data.error || 'Something went wrong.';
-            messageEl.style.color = '#dc2626';
+            messageEl.style.color = '#b42318';
             messageEl.style.display = 'block';
             return;
         }
-        form.reset();
+        stopEdit();
         loadAnnouncements();
     } finally {
         submitBtn.disabled = false;

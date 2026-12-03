@@ -24,12 +24,19 @@ from .models import User, Note, ClassSection, Assignment, AssignmentSubmission, 
 from .permissions import IsAdmin, IsInstructor
 from .authentication import password_fingerprint
 from .throttles import LoginThrottle, PasswordResetThrottle, SignupThrottle
+from .deadlines import assignment_deadline, is_past_due
+from . import emails
 
 EMAIL_RE = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 # Notes can hold small pasted images, so allow more than plain text needs.
 MAX_NOTE_CONTENT_CHARS = 5_000_000
 MAX_TEXT_CHARS = 20_000
+
+
+def site_url(request):
+    """The address this visitor is using, for links in emails."""
+    return request.build_absolute_uri('/').rstrip('/')
 
 
 def clean_title(value, label='Title', max_length=255):
@@ -128,6 +135,7 @@ def serialize_assignment(a):
     return {
         'id': a.id, 'title': a.title, 'content': a.content,
         'course_tag': a.course_tag, 'due_date': a.due_date,
+        'is_past_due': is_past_due(a),
         'is_school_wide': a.is_school_wide,
         'target_sections': [serialize_class_section(section) for section in a.target_sections.all()],
         'created_at': a.created_at.isoformat(),
@@ -154,7 +162,13 @@ def serialize_submission(submission):
 
 
 def serialize_announcement(a):
-    return {'id': a.id, 'title': a.title, 'content': a.content, 'created_at': a.created_at.isoformat()}
+    author = a.created_by
+    return {
+        'id': a.id, 'title': a.title, 'content': a.content,
+        'created_at': a.created_at.isoformat(),
+        'updated_at': a.updated_at.isoformat() if a.updated_at else None,
+        'author': (author.full_name or 'Your instructor') if author else 'Your instructor',
+    }
 
 
 def serialize_schedule_item(s):
@@ -381,14 +395,34 @@ def me(request):
             return Response({'error': 'Enter a valid email address'}, status=400)
         if User.objects.exclude(id=u.id).filter(email=email).exists():
             return Response({'error': 'An account with that email already exists'}, status=409)
-        u.full_name = (full_name or '').strip() or None
+        full_name = (full_name or '').strip()
+        if len(full_name) > 255:
+            return Response({'error': 'Full name must be 255 characters or fewer'}, status=400)
+        fields = ['full_name', 'email']
+        # Students keep their own course and department up to date; Student ID stays with the admin.
+        if u.role == 'student':
+            course = (request.data.get('course', u.course) or '').strip()
+            department = (request.data.get('department', u.department) or '').strip()
+            if len(course) > 100 or len(department) > 150:
+                return Response({'error': 'Course must be 100 characters or fewer and department 150 or fewer'}, status=400)
+            u.course = course or None
+            u.department = department or None
+            fields += ['course', 'department']
+            if 'emailNotifications' in request.data:
+                wants = request.data.get('emailNotifications')
+                if not isinstance(wants, bool):
+                    return Response({'error': 'emailNotifications must be true or false'}, status=400)
+                u.email_notifications = wants
+                fields.append('email_notifications')
+        u.full_name = full_name or None
         u.email = email
-        u.save(update_fields=['full_name', 'email'])
+        u.save(update_fields=fields)
 
     return Response({'user': {
         'id': u.id, 'email': u.email, 'role': u.role, 'full_name': u.full_name,
         'student_id': u.student_id, 'course': u.course, 'department': u.department,
         'status': u.status, 'created_at': u.created_at.isoformat(),
+        'email_notifications': u.email_notifications,
     }})
 
 
@@ -838,6 +872,9 @@ def assignments_list_create(request):
         Notification(user=student, notification_type='assignment', object_id=assignment.id, title=assignment.title)
         for student in recipients
     ])
+    emails.send_after_commit(emails.new_assignment_messages(
+        assignment, emails.recipients(recipients), site_url(request),
+    ))
     return Response({'assignment': serialize_assignment(assignment)}, status=201)
 
 
@@ -852,7 +889,11 @@ def assignment_detail(request, assignment_id):
     return Response({'message': 'Assignment deleted'})
 
 
-@api_view(['GET', 'POST'])
+LOCKED_SUBMISSION_ERROR = 'The due date has passed, so this submission is locked and can no longer be changed or unsubmitted.'
+GRADED_SUBMISSION_ERROR = 'This submission has been graded, so it is locked and can no longer be changed or unsubmitted.'
+
+
+@api_view(['GET', 'POST', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def assignment_submission(request, assignment_id):
     if request.user.role != 'student':
@@ -871,6 +912,21 @@ def assignment_submission(request, assignment_id):
     if request.method == 'GET':
         return Response({'submission': serialize_submission(submission) if submission else None})
 
+    # Work that was handed in stays as it is once it has been graded or the
+    # due date has passed. (A first, late submission is still accepted.)
+    if submission is not None and submission.grade is not None:
+        return Response({'error': GRADED_SUBMISSION_ERROR}, status=403)
+    if submission is not None and is_past_due(assignment):
+        return Response({'error': LOCKED_SUBMISSION_ERROR}, status=403)
+
+    if request.method == 'DELETE':
+        if submission is None:
+            return Response({'error': 'You have not submitted this assignment.'}, status=404)
+        if submission.file:
+            submission.file.delete(save=False)
+        submission.delete()
+        return Response({'message': 'Submission withdrawn. You can submit again before the due date.'})
+
     response_text = (request.data.get('response') or '').strip()
     uploaded_file = request.FILES.get('file')
     if uploaded_file:
@@ -887,7 +943,7 @@ def assignment_submission(request, assignment_id):
     if submission is None:
         submission = AssignmentSubmission(assignment=assignment, student=request.user)
     submission.response = response_text
-    # A revised submission needs a fresh review, so clear any previous result.
+    # Graded work is locked above, so this only resets an ungraded review.
     submission.grade = None
     submission.feedback = ''
     submission.graded_at = None
@@ -966,9 +1022,9 @@ def assignment_submission_file(request, submission_id):
 def announcements_list_create(request):
     if request.method == 'GET':
         if request.user.role == 'student':
-            items = Announcement.objects.all()
+            items = Announcement.objects.select_related('created_by')
         elif request.user.role == 'instructor':
-            items = Announcement.objects.filter(created_by=request.user)
+            items = Announcement.objects.filter(created_by=request.user).select_related('created_by')
         else:
             return Response({'error': 'Student or instructor access required'}, status=403)
         return Response({'announcements': [serialize_announcement(a) for a in items]})
@@ -986,16 +1042,35 @@ def announcements_list_create(request):
         Notification(user=student, notification_type='announcement', object_id=a.id, title=a.title)
         for student in User.objects.filter(role='student', status='active')
     ])
+    emails.send_after_commit(emails.new_announcement_messages(
+        a, emails.recipients(User.objects.all()), site_url(request),
+    ))
     return Response({'announcement': serialize_announcement(a)}, status=201)
 
 
-@api_view(['DELETE'])
+@api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated, IsInstructor])
 def announcement_detail(request, announcement_id):
     try:
         a = Announcement.objects.get(id=announcement_id, created_by=request.user)
     except (Announcement.DoesNotExist, ValueError):
         return Response({'error': 'Announcement not found'}, status=404)
+
+    if request.method == 'PATCH':
+        if 'title' in request.data:
+            title, error = clean_title(request.data.get('title'))
+            if error:
+                return Response({'error': error}, status=400)
+            a.title = title
+        if 'content' in request.data:
+            content = str(request.data.get('content') or '')
+            if len(content) > MAX_TEXT_CHARS:
+                return Response({'error': f'Announcement text must be {MAX_TEXT_CHARS:,} characters or fewer'}, status=400)
+            a.content = content
+        a.updated_at = timezone.now()
+        a.save(update_fields=['title', 'content', 'updated_at'])
+        return Response({'announcement': serialize_announcement(a)})
+
     a.delete()
     return Response({'message': 'Announcement deleted'})
 

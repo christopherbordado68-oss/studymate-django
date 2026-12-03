@@ -117,6 +117,32 @@ The `create_admin` command sets both `is_staff=True` and `is_superuser=True`, so
 - **Create account**: the student login page links to `register.html`. Students enter their full name, Student ID, email, and password, plus an optional course and department. New accounts are always students; staff accounts are still created only by an admin. After signing up, students can log in with their email or Student ID.
 - **Calendar sync (iCalendar)**: the student dashboard has a *Sync to your calendar* card. It gives each student a private `.ics` link (`/api/calendar/<secret>.ics`) containing their weekly class schedule and assignment due dates, with reminders 15 minutes before class and 1 day before a due date. The link works with Google Calendar, Outlook, and Apple/phone calendars. Clicking **Reset link** issues a new secret and turns off the old link. Feeds stop working for inactive accounts. Google and Outlook fetch the feed from their own servers, so subscribing only works when Study Mate runs on a public address. On `localhost`, use **Download .ics** and import the file.
 
+## Email notifications
+
+Students get an email when an instructor posts:
+
+- **A new assignment**: only students on the targeted class sections are emailed. The email shows the instructor, the due date in school time (`SCHOOL_TIME_ZONE`, default `Asia/Manila`), the instructions and a link to the Assignments page.
+- **A new announcement**: every active student is emailed, with the announcement text and a link to read it.
+
+The command `send_due_reminders` handles due-date reminders. It emails each student who hasn't handed in an assignment due within the next 24 hours. Each student gets at most one reminder per assignment, so it is safe to run the command often.
+
+- Each email goes to one student, so nobody sees anyone else's address.
+- Emails are sent in the background after the post is saved, so posting stays fast. A mail problem never stops an assignment or announcement from being posted.
+- Students can turn emails off, and back on, with the **Email notifications** switch on their profile page.
+- Emails need the same SMTP settings as password reset (see Setup step 2). Without SMTP, nothing is sent and the server terminal prints one line saying what would have gone out.
+
+### Run the reminders on a schedule
+
+Run the reminder command every hour. Reminders it sends outside a web request use `SITE_URL` from `.env` for their links, so set that to the address students open Study Mate at, for example `SITE_URL=https://studymate.example.edu.ph`.
+
+```bash
+python manage.py send_due_reminders            # work due within the next 24 hours
+python manage.py send_due_reminders --hours 48 # or a longer window
+```
+
+- **Windows:** in Task Scheduler, create a task that repeats every hour. Set its action to run `venv\Scripts\python.exe` with the arguments `manage.py send_due_reminders`, and set "Start in" to the project folder.
+- **Docker:** run `docker compose exec web python manage.py send_due_reminders` from an hourly Task Scheduler task or cron job.
+
 ## Security features
 
 - **Rate limits** on the sign-in endpoints. Login allows 10 tries per minute for each account from one network address, so a whole class can still sign in from one school network. Sign-up allows 60 per hour per address, and password reset 5 per hour per account. Blocked requests get HTTP 429 with a message saying how long to wait. Change the numbers in `REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']` in `studymate/settings.py`. The counters live in Django's default in-memory cache, so they reset when the server restarts and are not shared between multiple server processes.
@@ -127,6 +153,8 @@ The `create_admin` command sets both `is_staff=True` and `is_superuser=True`, so
 - **CORS is off** by default because the frontend is served by Django on the same address. Set `CORS_ALLOWED_ORIGINS` only if a separate frontend must call the API.
 
 ## Production notes
+
+To put Study Mate online for free, follow [DEPLOY-PYTHONANYWHERE.md](DEPLOY-PYTHONANYWHERE.md).
 
 - The frontend files are served via Django's `django.views.static.serve`, which **explicitly warns it's not for production use**. For real deployment, serve the `frontend/` folder via Nginx, Whitenoise, or a CDN instead, and point `DEBUG=False` with real `ALLOWED_HOSTS`.
 - Set `DEBUG=False` and a real `DJANGO_SECRET_KEY`/`JWT_SECRET` before deploying anywhere public. With `DEBUG=False`, the app **refuses to start** if either secret is missing, a placeholder, or shorter than 32 characters. Also set `ALLOWED_HOSTS` to your domain, `CSRF_TRUSTED_ORIGINS` to your site's full `https://` address (needed for Django Admin sign-in), and `HTTPS=True` once the site has a certificate.

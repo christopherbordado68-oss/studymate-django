@@ -124,6 +124,9 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+# Django Admin's own CSS/JS are copied here by "manage.py collectstatic" so a
+# production web server (e.g. PythonAnywhere's static files setting) can serve them.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # ---- REST Framework / JWT ----
@@ -166,3 +169,14 @@ if SMTP_HOST:
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
     DEFAULT_FROM_EMAIL = 'no-reply@example.com'
+
+# ---- Email notifications to students ----
+# Links in emails sent outside a web request (the due-date reminder command)
+# start with this address. Set it to the address students open Study Mate at.
+SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8000').rstrip('/')
+# Due dates are stored in UTC; emails show them in the school's local time.
+SCHOOL_TIME_ZONE = os.environ.get('SCHOOL_TIME_ZONE', 'Asia/Manila')
+# Notification emails go out on a background thread so posting stays fast.
+# Hosts that don't run threads in web apps (PythonAnywhere) set this to False
+# in .env, and the emails are sent before the post's response instead.
+EMAIL_NOTIFICATIONS_ASYNC = os.environ.get('EMAIL_NOTIFICATIONS_ASYNC', 'True') == 'True'

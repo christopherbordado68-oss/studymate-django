@@ -1,80 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Mate - Manage Instructors</title>
-<link rel="stylesheet" href="css/portal.css">
-<link rel="stylesheet" href="css/polish.css">
-<style>
-.content { padding-top:4px; }
-.manage-intro { display:flex; align-items:center; gap:12px; margin:0 0 16px; padding:13px; color:#51465e; background:#fff; border:1px solid #eee9f2; border-radius:14px; }
-.manage-intro strong,.manage-intro small { display:block; }
-.manage-intro strong { color:#282333; font-size:13px; }
-.manage-intro small { margin-top:3px; color:#777180; font-size:11px; line-height:1.4; }
-.add-link { flex:0 0 auto; padding:9px 12px; color:#fff; background:#7046a5; border-radius:10px; font-size:11px; font-weight:750; text-decoration:none; }
-.search-wrap { margin:0 0 14px; }
-.instructor-card { display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:16px; margin:0 0 12px; padding:18px; background:#fff; border:1px solid #e9e3ef; border-radius:16px; box-shadow:0 5px 16px rgba(50,34,70,.045); transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
-.instructor-card:hover { border-color:#d8c9e7; box-shadow:0 10px 24px rgba(50,34,70,.08); transform:translateY(-1px); }
-.instructor-card .avatar { display:grid; width:54px; height:54px; place-items:center; color:#fff; background:linear-gradient(145deg,#946cbe,#573477); border:3px solid #fff; border-radius:50%; box-shadow:0 8px 18px rgba(76,47,106,.25); font-size:20px; font-weight:800; transform:translateY(-3px); }
-.instructor-card .info { flex:1; min-width:0; }
-.instructor-card .identity { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.instructor-card .name { color:#241d30; font-size:16px; font-weight:850; letter-spacing:-.025em; overflow-wrap:anywhere; }
-.instructor-card .meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; margin-top:8px; color:#4e4758; font-size:12px; line-height:1.55; overflow-wrap:anywhere; }
-.instructor-card .meta-item { display:inline-flex; flex-wrap:wrap; gap:4px; }
-.instructor-card .meta-label { color:#71697b; font-weight:750; }
-.instructor-card .role-tag { display:inline-flex; align-items:center; padding:4px 9px; color:#4e2879; background:#efe6f8; border:1px solid #ddcbea; border-radius:999px; font-size:9px; font-weight:850; letter-spacing:.1em; }
-.card-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
-.status-toggle-btn,.delete-btn { min-height:36px; border:1px solid transparent; border-radius:10px; padding:0 12px; font-size:11px; font-weight:750; cursor:pointer; transition:background .15s ease,border-color .15s ease,transform .15s ease; }
-.status-active { color:#1e7042; background:#eaf6ee; border-color:#d6ebdc; }
-.status-inactive { color:#a7373d; background:#fff1f1; border-color:#f3dddd; }
-.delete-btn { color:#a7373d; background:#fff; border-color:#f0d8da; }
-.delete-btn:hover { background:#fff1f1; border-color:#eabec1; }
-.edit-btn { color:#5c3288; background:#f4eff9; border-color:#e6dced; }
-.edit-btn:hover { background:#ece3f5; border-color:#d9c9e8; }
-.edit-dialog { width:min(480px,calc(100% - 28px)); max-height:calc(100dvh - 32px); margin:auto; padding:0; overflow:auto; color:#282333; background:#fff; border:1px solid #eee9f2; border-radius:18px; box-shadow:0 20px 60px rgba(35,20,50,.24); }
-.edit-dialog::backdrop { background:rgba(34,22,45,.5); }
-.edit-dialog form { padding:20px; }
-.edit-dialog h2 { margin:0 0 5px; font-size:19px; }
-.edit-dialog p { margin:0 0 16px; color:#777180; font-size:12px; line-height:1.5; }
-.edit-dialog .input-group { margin-bottom:13px; }
-.dialog-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:16px; }
-.dialog-actions button { min-height:40px; padding:0 14px; border:0; border-radius:10px; font-size:12px; font-weight:750; cursor:pointer; }
-.dialog-cancel { color:#5d5667; background:#f1eff4; }
-.dialog-save { color:#fff; background:#7046a5; }
-.dialog-message { min-height:18px; margin-top:8px !important; color:#b83c42 !important; }
-.pagination { display:flex; justify-content:center; align-items:center; gap:8px; margin-top:16px; }
-.pagination button { width:32px; height:30px; color:#fff; background:#7046a5; border:0; border-radius:6px; font-weight:700; }
-.pagination button:disabled { opacity:.4; }
-.page-info,.results-info { color:#777180; font-size:11px; font-weight:700; text-align:center; }
-#loadingState,#errorState { display:none; padding:24px; text-align:center; color:#777180; font-size:13px; font-weight:700; }
-#errorState { color:#b83c42; }
-@media(max-width:520px) {
-    .manage-intro { align-items:flex-start; flex-wrap:wrap; }
-    .add-link { margin-left:52px; }
-    .instructor-card { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:11px; padding:15px; }
-    .instructor-card .avatar { width:46px; height:46px; font-size:17px; }
-    .instructor-card .name { font-size:15px; }
-    .instructor-card .meta { gap:4px 10px; font-size:12px; }
-    .card-actions { grid-column:2; justify-content:flex-start; flex-wrap:wrap; margin-top:1px; }
-    .status-toggle-btn,.delete-btn { min-height:34px; padding:0 11px; }
-}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
-<body>
+<body class="inner-page manage-page">
 <div class="phone-frame">
     <header class="top-bar">
         <a href="admin-dashboard.html" id="backLink" class="back-link" aria-label="Back to admin dashboard">&larr;</a>
-        <h1>Manage Instructors</h1>
+        <h1>Instructors</h1>
     </header>
     <main class="content">
         <div class="manage-intro">
-            <span class="profile-icon" aria-hidden="true">I</span>
-            <div style="flex:1"><strong>Instructor accounts</strong><small>Edit instructor details and passwords, manage access, or remove an account.</small></div>
-            <a class="add-link" href="add-instructor.html">+ Add</a>
+            <div><strong>Instructor accounts</strong><small>Edit instructor details and passwords, manage access, or remove an account.</small></div>
+            <a class="add-link" href="add-instructor.html">Add an instructor</a>
         </div>
-        <div class="search-wrap"><input id="searchInput" type="search" placeholder="Search name, instructor ID, or email" aria-label="Search instructors"></div>
+        <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg><input id="searchInput" type="search" placeholder="Search name, instructor ID, or email" aria-label="Search instructors"></label>
         <div id="instructorRows"></div>
         <div id="loadingState">Loading instructors...</div>
         <div id="errorState">Could not load instructor accounts.</div>
@@ -146,14 +95,14 @@ async function loadInstructors() {
 }
 function renderRows(instructors) {
     if (!instructors.length) {
-        rowsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#888;font-size:13px">No instructors found.</div>';
+        rowsEl.innerHTML = '<div class="empty-state">No instructors found.</div>';
         return;
     }
     rowsEl.innerHTML = instructors.map((instructor) => `
         <article class="instructor-card" data-id="${instructor.id}">
             <div class="avatar" aria-hidden="true">${escapeHtml((instructor.full_name || 'I').trim().charAt(0).toUpperCase())}</div>
             <div class="info">
-                <div class="identity"><div class="name">${escapeHtml(instructor.full_name || '(no name)')}</div><span class="role-tag">INSTRUCTOR</span></div>
+                <div class="identity"><div class="name">${escapeHtml(instructor.full_name || '(no name)')}</div><span class="role-tag">Instructor</span></div>
                 <div class="meta">
                     <span class="meta-item">${escapeHtml(instructor.email)}</span>
                     <span class="meta-item"><span class="meta-label">ID</span>${escapeHtml(instructor.instructor_id || 'Not set')}</span>

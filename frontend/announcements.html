@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#684093">
 <title>Study Mate - Announcements</title>
-<link rel="icon" type="image/jpeg" href="/logo.jpg">
-<link rel="stylesheet" href="css/polish.css?v=announcements-responsive-3">
+<link rel="icon" type="image/png" href="/favicon.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studymate.css?v=30">
+<script src="js/theme.js"></script>
+<script src="js/shell.js?v=3" defer></script>
 </head>
 <body class="announcement-page">
 <div class="announcement-screen">
@@ -16,10 +21,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
         </a>
         <div class="announcement-heading">
-            <svg class="announcement-header-icon" viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M5 20v8h7l20 10V10L12 20H5Z"></path>
-                <path d="m12 28 4 12h8l-6-9M37 18a9 9 0 0 1 0 12M40 12a17 17 0 0 1 0 24"></path>
-            </svg>
             <h1>Announcements</h1>
         </div>
     </div>
@@ -27,17 +28,17 @@
 <main class="announcement-content">
     <label class="announcement-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
-        <input id="searchInput" type="search" placeholder="Search announcements..." aria-label="Search announcements">
+        <input id="searchInput" type="search" placeholder="Search announcements" aria-label="Search announcements">
         <button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button>
     </label>
     <section aria-labelledby="sectionTitle">
         <div class="announcement-section-heading">
-            <h2 id="sectionTitle">School announcements</h2>
+            <h2 id="sectionTitle">Latest first</h2>
             <span id="announcementCount" class="announcement-count" aria-live="polite"></span>
         </div>
         <div id="list" class="announcement-list" aria-live="polite"></div>
         <div id="loadingState" class="announcement-state" role="status">Loading announcements...</div>
-        <div id="emptyState" class="announcement-state" hidden>No announcements yet.</div>
+        <div id="emptyState" class="announcement-state" hidden>No announcements yet. News from the school and your instructors will appear here.</div>
         <div id="searchEmptyState" class="announcement-state" hidden>No announcements match your search.</div>
         <div id="errorState" class="announcement-state announcement-error" role="alert" hidden>
             <p>Could not load announcements. Check your connection and try again.</p>
@@ -47,13 +48,22 @@
 </main>
 </div>
 
+<dialog class="edit-dialog announcement-dialog" id="viewDialog" aria-labelledby="viewTitle">
+    <article class="announcement-view">
+        <div class="dialog-heading">
+            <div>
+                <p class="announcement-view-meta" id="viewMeta"></p>
+                <h2 id="viewTitle"></h2>
+            </div>
+            <button type="button" class="dialog-close" id="closeView" aria-label="Close">×</button>
+        </div>
+        <div class="announcement-view-body" id="viewBody"></div>
+        <div class="dialog-actions"><button type="button" class="dialog-cancel" id="doneView">Close</button></div>
+    </article>
+</dialog>
+
 <script>
 const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-const iconAssets = {
-    announcement: 'figma-assets/icons/announcement.svg',
-    calendar: 'figma-assets/icons/calendar.svg',
-    notes: 'figma-assets/icons/notes.svg'
-};
 let announcements = [];
 
 // Escapes text for HTML element content AND attribute values (quotes included).
@@ -61,13 +71,6 @@ function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[ch]);
-}
-
-function iconFor(announcement) {
-    const text = `${announcement.title || ''} ${announcement.content || ''}`.toLowerCase();
-    if (/\b(suspend|suspension|cancel|cancellation|holiday|class schedule)\b/.test(text)) return 'calendar';
-    if (/\b(submit|submission|requirement|due|deadline|assignment|project)\b/.test(text)) return 'notes';
-    return 'announcement';
 }
 
 function formatDate(value) {
@@ -87,27 +90,54 @@ function renderAnnouncements() {
     const countEl = document.getElementById('announcementCount');
 
     listEl.innerHTML = visibleAnnouncements.map((announcement) => {
-        const icon = iconFor(announcement);
         const date = formatDate(announcement.created_at);
         return `
-            <article class="announcement-card">
-                <span class="announcement-icon-badge" aria-hidden="true">
-                    <img src="${iconAssets[icon]}" alt="">
-                </span>
-                <div class="announcement-copy">
-                    <div class="announcement-card-heading">
-                        <h3 class="announcement-title">${escapeHtml(announcement.title || 'Announcement')}</h3>
+            <article class="announcement-card is-openable">
+                <button type="button" class="announcement-open" data-id="${escapeHtml(announcement.id)}">
+                    <span class="announcement-card-heading">
+                        <span class="announcement-title">${escapeHtml(announcement.title || 'Announcement')}</span>
                         ${date ? `<time class="announcement-date" datetime="${escapeHtml(announcement.created_at)}">${escapeHtml(date)}</time>` : ''}
-                    </div>
-                    <p class="announcement-body">${escapeHtml(announcement.content || '')}</p>
-                </div>
+                    </span>
+                    <span class="announcement-author">${escapeHtml(announcement.author || 'Your instructor')}${announcement.updated_at ? ' · Edited' : ''}</span>
+                    ${announcement.content ? `<span class="announcement-body announcement-preview">${escapeHtml(announcement.content)}</span>` : ''}
+                    <span class="announcement-read-more">Read announcement <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
+                </button>
             </article>`;
     }).join('');
+    listEl.querySelectorAll('.announcement-open').forEach((btn) => {
+        btn.addEventListener('click', () => openAnnouncement(btn.dataset.id, btn));
+    });
 
     emptyEl.hidden = announcements.length !== 0;
     searchEmptyEl.hidden = announcements.length === 0 || visibleAnnouncements.length !== 0;
-    countEl.textContent = query ? `${visibleAnnouncements.length} of ${announcements.length}` : `${announcements.length}`;
+    countEl.textContent = query
+        ? `${visibleAnnouncements.length} of ${announcements.length} shown`
+        : `${announcements.length} ${announcements.length === 1 ? 'announcement' : 'announcements'}`;
 }
+
+const viewDialog = document.getElementById('viewDialog');
+let lastOpener = null;
+
+function openAnnouncement(id, opener) {
+    const a = announcements.find((item) => String(item.id) === String(id));
+    if (!a) return;
+    lastOpener = opener;
+    const parts = [escapeHtml(a.author || 'Your instructor'), escapeHtml(formatDate(a.created_at))];
+    if (a.updated_at) parts.push(`Edited ${escapeHtml(formatDate(a.updated_at))}`);
+    document.getElementById('viewMeta').innerHTML = parts.filter(Boolean).join(' · ');
+    document.getElementById('viewTitle').textContent = a.title || 'Announcement';
+    const bodyEl = document.getElementById('viewBody');
+    bodyEl.textContent = a.content || '';
+    bodyEl.classList.toggle('is-empty', !a.content);
+    if (!a.content) bodyEl.textContent = 'This announcement has no message.';
+    viewDialog.showModal();
+    viewDialog.scrollTop = 0;
+}
+function closeAnnouncement() { viewDialog.close(); }
+viewDialog.addEventListener('close', () => { if (lastOpener) lastOpener.focus(); });
+document.getElementById('closeView').addEventListener('click', closeAnnouncement);
+document.getElementById('doneView').addEventListener('click', closeAnnouncement);
+viewDialog.addEventListener('click', (e) => { if (e.target === viewDialog) closeAnnouncement(); });
 
 async function loadAnnouncements() {
     const loadingEl = document.getElementById('loadingState');

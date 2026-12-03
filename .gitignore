@@ -12,3 +12,6 @@ media/
 
 # Demo account sign-in details written by "manage.py seed_demo"
 demo-accounts.txt
+
+# Output of "manage.py collectstatic" (production only)
+staticfiles/
