@@ -152,10 +152,11 @@ let instructors = [];
 let selectedRosterIds = new Set();
 let searchTerm = '';
 
+// Escapes text for HTML element content AND attribute values (quotes included).
 function escapeHtml(value) {
-    const node = document.createElement('span');
-    node.textContent = value ?? '';
-    return node.innerHTML;
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[ch]);
 }
 function headers(json = false) {
     return { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) };

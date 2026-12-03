@@ -10,18 +10,37 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-secret-change-me')
-JWT_SIGNING_KEY = os.environ.get('JWT_SECRET', SECRET_KEY)
+def env_list(name, default=''):
+    """Read a comma-separated environment variable, e.g. "a.com, b.com"."""
+    return [item.strip() for item in os.environ.get(name, default).split(',') if item.strip()]
+
 
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = ['*']
+DEV_SECRET_KEY = 'dev-secret-change-me'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', DEV_SECRET_KEY)
+JWT_SIGNING_KEY = os.environ.get('JWT_SECRET', SECRET_KEY)
+
+# Refuse to run a non-debug (public) server with a missing or placeholder
+# secret: anyone who knows it could forge login tokens.
+if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+    for name, value in (('DJANGO_SECRET_KEY', SECRET_KEY), ('JWT_SECRET', JWT_SIGNING_KEY)):
+        if value == DEV_SECRET_KEY or value.startswith('changeme') or len(value) < 32:
+            raise ImproperlyConfigured(f'Set {name} in .env to a long random value before running with DEBUG=False.')
+
+# Which host names this server answers to. Any host is fine for local
+# development; a public server should list its real domain(s) in .env.
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '*' if DEBUG else 'localhost,127.0.0.1')
 
 # Where the existing HTML/CSS/JS frontend files live. They're served as-is,
 # unchanged from the Node version, so no frontend rewrite was needed.
 FRONTEND_DIR = BASE_DIR / 'frontend'
 MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 MEDIA_URL = '/media/'
+# Notes save pasted images inside their text (base64), which is larger than
+# Django's 2.5 MB default request size. Uploaded files don't count toward this.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -46,7 +65,19 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOW_ALL_ORIGINS = True
+# The frontend is served by this same Django server, so browsers need no
+# cross-origin access. Only list extra sites here if a separate frontend
+# (on another domain/port) must call the API.
+CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
+
+# Extra protection once the site is served over HTTPS (set HTTPS=True in .env).
+if os.environ.get('HTTPS', 'False') == 'True':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 ROOT_URLCONF = 'studymate.urls'
 
@@ -78,8 +109,13 @@ DATABASES = {
 # (role, student_id, course, etc.) the frontend already expects.
 AUTH_USER_MODEL = 'portal.User'
 
+# Used when people choose their own password (sign-up and password reset).
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+     'OPTIONS': {'user_attributes': ('email', 'full_name', 'student_id')}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
 LANGUAGE_CODE = 'en-us'
@@ -99,6 +135,14 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ),
     'EXCEPTION_HANDLER': 'portal.exceptions.error_key_exception_handler',
+    # Limits for the public sign-in endpoints (see portal/throttles.py).
+    # Login is counted per account + address, so a whole class signing in
+    # from one school network is not blocked, but password guessing is.
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '10/minute',
+        'signup': '60/hour',
+        'password_reset': '5/hour',
+    },
 }
 
 SIMPLE_JWT = {

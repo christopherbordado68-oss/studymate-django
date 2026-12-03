@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
@@ -18,10 +19,14 @@ from .models import (
 )
 
 PASSWORD = 'password123'
+# Self-chosen passwords (sign-up, reset) must pass Django's validators,
+# which reject common ones like PASSWORD above.
+STRONG_PASSWORD = 'Kidapawan-Study-2026'
 
 
 class StudyMateTestCase(TestCase):
     def setUp(self):
+        cache.clear()  # rate-limit counters must not carry over between tests
         media_directory = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent.parent)
         media_settings = override_settings(MEDIA_ROOT=media_directory.name)
         media_settings.enable()
@@ -430,7 +435,7 @@ class AccessControlTests(StudyMateTestCase):
     def test_registration_cannot_create_staff_accounts(self):
         response = APIClient().post('/api/register', {
             'fullName': 'Sneaky Person', 'studentId': 'TEST-S-9999',
-            'email': 'sneaky@example.com', 'password': PASSWORD, 'role': 'admin',
+            'email': 'sneaky@example.com', 'password': STRONG_PASSWORD, 'role': 'admin',
         }, format='json')
         self.assertEqual(response.status_code, 201)
         self.assertEqual(User.objects.get(email='sneaky@example.com').role, 'student')
@@ -440,7 +445,7 @@ class StudentRegistrationTests(StudyMateTestCase):
     def register(self, **overrides):
         data = {
             'fullName': 'Rita Register', 'studentId': 'TEST-S-0500', 'email': 'Rita@Example.com',
-            'password': PASSWORD, 'course': 'BSIT-1', 'department': 'CCS',
+            'password': STRONG_PASSWORD, 'course': 'BSIT-1', 'department': 'CCS',
         }
         data.update(overrides)
         return APIClient().post('/api/register', data, format='json')
@@ -453,17 +458,52 @@ class StudentRegistrationTests(StudyMateTestCase):
         self.assertEqual((user.full_name, user.student_id, user.course, user.status),
                          ('Rita Register', 'TEST-S-0500', 'BSIT-1', 'active'))
 
-        login = APIClient().post('/api/login', {'email': 'TEST-S-0500', 'password': PASSWORD}, format='json')
+        login = APIClient().post('/api/login', {'email': 'TEST-S-0500', 'password': STRONG_PASSWORD}, format='json')
         self.assertEqual(login.status_code, 200)
 
     def test_registration_validates_required_and_duplicate_fields(self):
         self.assertEqual(self.register(fullName='').status_code, 400)
         self.assertEqual(self.register(studentId='').status_code, 400)
         self.assertEqual(self.register(password='short').status_code, 400)
+        self.assertEqual(self.register(password='password123').status_code, 400)   # too common
+        self.assertEqual(self.register(password='2026050012').status_code, 400)    # numbers only
         self.assertEqual(self.register(email='not-an-email').status_code, 400)
         self.assertEqual(self.register().status_code, 201)
         self.assertEqual(self.register(email='new@example.com').status_code, 409)  # same Student ID
         self.assertEqual(self.register(studentId='TEST-S-0501').status_code, 409)    # same email
+
+
+class SecurityHardeningTests(StudyMateTestCase):
+    def test_password_change_logs_out_existing_tokens(self):
+        client = APIClient()
+        token = client.post('/api/login', {'email': 'student@example.com', 'password': PASSWORD}, format='json').data['token']
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(client.get('/api/me').status_code, 200)
+
+        self.client_for(self.admin).patch(f'/api/students/{self.student.id}', {'password': 'a-new-password-1'}, format='json')
+        self.assertEqual(client.get('/api/me').status_code, 401)
+
+    def test_repeated_login_attempts_for_one_account_are_rate_limited(self):
+        client = APIClient()
+        for _ in range(10):
+            client.post('/api/login', {'email': 'student@example.com', 'password': 'wrong'}, format='json')
+        blocked = client.post('/api/login', {'email': 'student@example.com', 'password': PASSWORD}, format='json')
+        self.assertEqual(blocked.status_code, 429)
+        self.assertIn('error', blocked.data)
+        # Other accounts on the same network are not affected.
+        other = client.post('/api/login', {'email': 'other@example.com', 'password': PASSWORD}, format='json')
+        self.assertEqual(other.status_code, 200)
+
+    def test_schedule_color_and_long_titles_are_validated(self):
+        instructor = self.client_for(self.instructor)
+        bad_color = instructor.post('/api/schedule', {
+            'day': 'MONDAY', 'subject': 'Math', 'sectionId': self.section.id, 'color': 'red" onclick="x',
+        }, format='json')
+        self.assertEqual(bad_color.status_code, 400)
+        long_title = instructor.post('/api/announcements', {'title': 'x' * 256}, format='json')
+        self.assertEqual(long_title.status_code, 400)
+        notes = self.client_for(self.student)
+        self.assertEqual(notes.post('/api/notes', {'title': '   '}, format='json').status_code, 400)
 
 
 class CalendarFeedTests(StudyMateTestCase):

@@ -12,7 +12,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import FileResponse
 from django.utils import timezone
-from rest_framework.decorators import api_view, permission_classes, authentication_classes
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from rest_framework.decorators import api_view, permission_classes, authentication_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework import status
@@ -20,8 +22,25 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User, Note, ClassSection, Assignment, AssignmentSubmission, Announcement, Notification, ScheduleItem
 from .permissions import IsAdmin, IsInstructor
+from .authentication import password_fingerprint
+from .throttles import LoginThrottle, PasswordResetThrottle, SignupThrottle
 
 EMAIL_RE = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
+# Notes can hold small pasted images, so allow more than plain text needs.
+MAX_NOTE_CONTENT_CHARS = 5_000_000
+MAX_TEXT_CHARS = 20_000
+
+
+def clean_title(value, label='Title', max_length=255):
+    """Return (clean_value, error_message). SQLite does not enforce
+    CharField lengths, so the API checks them before saving."""
+    value = str(value or '').strip()
+    if not value:
+        return None, f'{label} is required'
+    if len(value) > max_length:
+        return None, f'{label} must be {max_length} characters or fewer'
+    return value, None
 
 
 def is_valid_email(email):
@@ -32,7 +51,20 @@ def make_token(user):
     refresh = RefreshToken.for_user(user)
     refresh['email'] = user.email
     refresh['role'] = user.role
+    # Fingerprint of the current password (a keyed hash, not the password).
+    # ActiveStudentJWTAuthentication rejects tokens whose fingerprint no
+    # longer matches, so a password change or reset logs out old sessions.
+    refresh['pwd'] = password_fingerprint(user)
     return str(refresh.access_token)
+
+
+def password_problems(password, user):
+    """Run Django's password validators; return one friendly message or None."""
+    try:
+        validate_password(password, user)
+    except ValidationError as exc:
+        return ' '.join(exc.messages)
+    return None
 
 
 def user_public(user):
@@ -140,6 +172,7 @@ def serialize_schedule_item(s):
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([SignupThrottle])
 def register(request):
     """Student self-registration from the student login page.
 
@@ -168,6 +201,9 @@ def register(request):
         return Response({'error': 'An account with that email already exists'}, status=status.HTTP_409_CONFLICT)
     if User.objects.filter(role='student', student_id=student_id).exists():
         return Response({'error': 'That Student ID is already registered'}, status=status.HTTP_409_CONFLICT)
+    problem = password_problems(password, User(email=email, full_name=full_name, student_id=student_id))
+    if problem:
+        return Response({'error': problem}, status=400)
 
     user = User.objects.create_user(
         email=email, password=password, role='student', status='active',
@@ -181,6 +217,7 @@ def register(request):
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([LoginThrottle])
 def login(request):
     email = (request.data.get('email') or '').strip()
     password = request.data.get('password') or ''
@@ -215,6 +252,7 @@ def login(request):
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
 def forgot_password(request):
     email = (request.data.get('email') or '').strip()
     if not email:
@@ -295,6 +333,7 @@ def forgot_password(request):
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
 def reset_password(request):
     email = (request.data.get('email') or '').strip()
     token = request.data.get('token') or ''
@@ -319,6 +358,9 @@ def reset_password(request):
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     if not secrets.compare_digest(token_hash, user.reset_token_hash):
         return Response({'error': 'Invalid or expired reset link'}, status=400)
+    problem = password_problems(new_password, user)
+    if problem:
+        return Response({'error': problem}, status=400)
 
     user.set_password(new_password)
     user.reset_token_hash = None
@@ -545,13 +587,15 @@ def notes_list_create(request):
         notes = Note.objects.filter(user=request.user)
         return Response({'notes': [serialize_note(n) for n in notes]})
 
-    title = request.data.get('title')
-    if not title:
-        return Response({'error': 'Title is required'}, status=400)
+    title, error = clean_title(request.data.get('title'))
+    if error:
+        return Response({'error': error}, status=400)
+    content = str(request.data.get('content') or '')
+    if len(content) > MAX_NOTE_CONTENT_CHARS:
+        return Response({'error': 'This note is too large to save. Try removing or shrinking images.'}, status=400)
     note = Note.objects.create(
-        user=request.user, title=title,
-        content=request.data.get('content') or '',
-        category=request.data.get('category') or 'General',
+        user=request.user, title=title, content=content,
+        category=((request.data.get('category') or '').strip() or 'General')[:100],
     )
     return Response({'note': serialize_note(note)}, status=201)
 
@@ -575,7 +619,10 @@ def note_detail(request, note_id):
             return Response({'error': 'Title must be 255 characters or fewer'}, status=400)
         note.title = title
     if 'content' in request.data:
-        note.content = request.data.get('content') or ''
+        content = str(request.data.get('content') or '')
+        if len(content) > MAX_NOTE_CONTENT_CHARS:
+            return Response({'error': 'This note is too large to save. Try removing or shrinking images.'}, status=400)
+        note.content = content
     if 'category' in request.data:
         note.category = ((request.data.get('category') or '').strip() or 'General')[:100]
     note.save()
@@ -757,9 +804,11 @@ def assignments_list_create(request):
     if not IsInstructor().has_permission(request, None):
         return Response({'error': 'Instructor access required'}, status=403)
 
-    title = request.data.get('title')
-    if not title:
-        return Response({'error': 'Title is required'}, status=400)
+    title, error = clean_title(request.data.get('title'))
+    if error:
+        return Response({'error': error}, status=400)
+    if len(str(request.data.get('content') or '')) > MAX_TEXT_CHARS:
+        return Response({'error': f'Instructions must be {MAX_TEXT_CHARS:,} characters or fewer'}, status=400)
     raw_section_ids = request.data.get('sectionIds')
     if not isinstance(raw_section_ids, list) or not raw_section_ids:
         return Response({'error': 'Choose at least one class section for this assignment.'}, status=400)
@@ -927,9 +976,11 @@ def announcements_list_create(request):
     if not IsInstructor().has_permission(request, None):
         return Response({'error': 'Instructor access required'}, status=403)
 
-    title = request.data.get('title')
-    if not title:
-        return Response({'error': 'Title is required'}, status=400)
+    title, error = clean_title(request.data.get('title'))
+    if error:
+        return Response({'error': error}, status=400)
+    if len(str(request.data.get('content') or '')) > MAX_TEXT_CHARS:
+        return Response({'error': f'Announcement text must be {MAX_TEXT_CHARS:,} characters or fewer'}, status=400)
     a = Announcement.objects.create(created_by=request.user, title=title, content=request.data.get('content') or '')
     Notification.objects.bulk_create([
         Notification(user=student, notification_type='announcement', object_id=a.id, title=a.title)
@@ -1003,6 +1054,12 @@ def schedule_list_create(request):
         return Response({'error': 'Day and subject are required'}, status=400)
     if day not in ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'):
         return Response({'error': 'Choose a day from Monday to Sunday'}, status=400)
+    if len(subject) > 255:
+        return Response({'error': 'Subject must be 255 characters or fewer'}, status=400)
+    # The color is placed into page styles, so only accept a plain #RRGGBB value.
+    color = (request.data.get('color') or '#773dbe').strip()
+    if not HEX_COLOR_RE.match(color):
+        return Response({'error': 'Choose a color like #773dbe'}, status=400)
     try:
         section = ClassSection.objects.get(pk=int(request.data.get('sectionId')), instructor=request.user)
     except (ClassSection.DoesNotExist, TypeError, ValueError):
@@ -1012,7 +1069,7 @@ def schedule_list_create(request):
         day=day, subject=subject,
         start_time=request.data.get('startTime') or None,
         end_time=request.data.get('endTime') or None,
-        color=request.data.get('color') or '#773dbe',
+        color=color,
     )
     return Response({'item': serialize_schedule_item(item)}, status=201)
 

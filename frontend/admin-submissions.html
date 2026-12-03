@@ -67,10 +67,11 @@ else fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } })
     })
     .catch(() => { window.location.href = 'admin-login.html'; });
 
+// Escapes text for HTML element content AND attribute values (quotes included).
 function escapeHtml(value) {
-    const element = document.createElement('div');
-    element.textContent = value ?? '';
-    return element.innerHTML;
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[ch]);
 }
 
 async function viewFile(submission) {

@@ -490,10 +490,48 @@
   }
 
   /* ---------- Helpers ---------- */
+  // Note bodies are rich text (HTML). DOMParser builds an inert document, so
+  // nothing in it runs or loads while we read it. Only the formatting the
+  // editor can create is kept; scripts, event handlers, links and styles are
+  // dropped, so a pasted or tampered note can't run code on this page.
+  const ALLOWED_TAGS = new Set(["B", "STRONG", "I", "EM", "U", "BR", "P", "DIV", "SPAN", "UL", "OL", "LI", "IMG"]);
+  const SAFE_IMAGE_SRC = /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
+  const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+  function sanitizeNoteHtml(html) {
+    const doc = new DOMParser().parseFromString(`<body>${html || ""}</body>`, "text/html");
+    const clean = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === Node.TEXT_NODE) return;
+        if (child.nodeType !== Node.ELEMENT_NODE || ["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE"].includes(child.tagName)) {
+          child.remove();
+          return;
+        }
+        clean(child);
+        if (!ALLOWED_TAGS.has(child.tagName)) {
+          child.replaceWith(...child.childNodes); // keep the text, drop the tag
+          return;
+        }
+        const src = child.tagName === "IMG" ? child.getAttribute("src") || "" : "";
+        [...child.attributes].forEach((attr) => child.removeAttribute(attr.name));
+        if (child.tagName === "IMG") {
+          if (SAFE_IMAGE_SRC.test(src)) {
+            child.setAttribute("src", src);
+            child.setAttribute("alt", "");
+          } else {
+            child.remove();
+          }
+        }
+      });
+    };
+    clean(doc.body);
+    return doc.body.innerHTML;
+  }
+
   function plainText(html) {
-    const tmp = document.createElement("div");
-    tmp.innerHTML = html.replace(/<(br|\/div|\/p|\/li)\s*\/?>/gi, "\n$&");
-    return tmp.textContent.trim().replace(/\n{2,}/g, "\n");
+    const doc = new DOMParser().parseFromString(
+      `<body>${(html || "").replace(/<(br|\/div|\/p|\/li)\s*\/?>/gi, "\n$&")}</body>`, "text/html");
+    return doc.body.textContent.trim().replace(/\n{2,}/g, "\n");
   }
   function formatDate(iso) {
     return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -561,7 +599,7 @@
     document.getElementById("screenTitle").textContent = note ? "Edit note" : "Add new notes";
     deleteBtn.classList.toggle("visible", !!note);
     titleInput.value = note ? note.title : "";
-    editor.innerHTML = note ? note.body : "";
+    editor.innerHTML = note ? sanitizeNoteHtml(note.body) : "";
     updateActive();
     show("edit");
     (note ? editor : titleInput).focus();
@@ -614,6 +652,16 @@
   imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
     if (!file) return;
+    if (!/^image\/(png|jpe?g|gif|webp)$/.test(file.type)) {
+      alert("Choose a PNG, JPG, GIF, or WebP image.");
+      imageInput.value = "";
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      alert("That image is larger than 2 MB. Choose a smaller image so your note can be saved.");
+      imageInput.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       editor.focus();
@@ -631,7 +679,7 @@
   /* ---------- Save / cancel / delete ---------- */
   saveBtn.addEventListener("click", async () => {
     const title = titleInput.value.trim();
-    const body  = editor.innerHTML.trim();
+    const body  = sanitizeNoteHtml(editor.innerHTML).trim();
     if (!title) {
       alert("Add a title before saving the note.");
       titleInput.focus();
